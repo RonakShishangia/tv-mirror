@@ -13,10 +13,10 @@ public class DacpClientTest {
     @Test
     public void buildsTheRequestAppleRemotesSend() {
         assertEquals("GET /ctrl-int/1/playpause HTTP/1.1\r\n"
-                        + "Host: 192.168.1.10:3689\r\n"
-                        + "Active-Remote: 1986535575\r\n"
+                        + "Host: 192.168.1.50:3689\r\n"
+                        + "Active-Remote: 1234567890\r\n"
                         + "Connection: close\r\n\r\n",
-                DacpClient.request(DacpClient.PLAY_PAUSE, "192.168.1.10", 3689, "1986535575"));
+                DacpClient.request(DacpClient.PLAY_PAUSE, "192.168.1.50", 3689, "1234567890"));
     }
 
     @Test
