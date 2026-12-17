@@ -1,0 +1,28 @@
+# Monthly pull requests that update the pinned GitHub Actions and the Gradle build's dependencies, one per
+# ecosystem. UxPlay, OpenSSL, libplist and ALAC are pinned in scripts/fetch-sources.sh: update those by hand.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: CI
+  - package-ecosystem: gradle
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      gradle:
+        patterns: ["*"]
+    ignore:
+      # A new major version of the Android Gradle plugin needs code changes: move to it by hand.
+      - dependency-name: com.android.application
+        update-types: ["version-update:semver-major"]
+      - dependency-name: com.android.tools.build:gradle
+        update-types: ["version-update:semver-major"]
+    commit-message:
+      prefix: Build

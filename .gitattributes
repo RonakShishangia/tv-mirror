@@ -1,0 +1,10 @@
+# Store text with LF line endings, whatever the contributor's system.
+* text=auto eol=lf
+*.bat text eol=crlf
+
+# Patches apply byte for byte: never change their line endings.
+*.patch -text
+
+*.png binary
+*.jpg binary
+*.jar binary

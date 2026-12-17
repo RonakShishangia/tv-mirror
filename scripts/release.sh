@@ -17,6 +17,14 @@ cd "$(dirname "$0")/.."
 VERSION=$(sed -n "s/^ *versionName '\(.*\)'/\1/p" app/build.gradle)
 TAG="v$VERSION"
 OUT="build/release/$TAG"
+if [ "${1:-}" = "--draft" ]; then
+  # The APKs on a release must be built from its tagged commit: check that before the long build.
+  git diff --quiet HEAD || { echo "uncommitted changes: commit them before making a release" >&2; exit 1; }
+  [ "$(git rev-parse -q --verify "refs/tags/$TAG^{commit}")" = "$(git rev-parse HEAD)" ] || {
+    echo "tag $TAG must point at this commit: git tag -a $TAG -m \"TV Mirror $VERSION\" && git push origin $TAG" >&2
+    exit 1
+  }
+fi
 SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Library/Android/sdk}}"
 APKSIGNER=$(ls -d "$SDK"/build-tools/*/apksigner 2>/dev/null | sort -V | tail -1)
 [ -n "$APKSIGNER" ] || { echo "apksigner not found: install Android SDK build-tools" >&2; exit 1; }
@@ -64,7 +72,7 @@ fi
 echo "Built $TAG in $OUT:"
 ls -l "$OUT"
 if [ "${1:-}" = "--draft" ]; then
-  gh release create "$TAG" --draft --title "TV Mirror $VERSION" --notes-file "$OUT/NOTES.md" \
+  gh release create "$TAG" --draft --verify-tag --title "TV Mirror $VERSION" --notes-file "$OUT/NOTES.md" \
     "$OUT"/*.apk "$OUT/SHA256SUMS.txt"
   echo "Draft release $TAG created: check it on GitHub, then publish it there."
 else

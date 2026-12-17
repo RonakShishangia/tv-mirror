@@ -1,0 +1,23 @@
+name: Feature request
+description: Suggest something TV Mirror could do.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Some things TV Mirror can't do come from AirPlay or UxPlay: see
+        [What it doesn't do](https://github.com/RonakShishangia/tv-mirror#what-it-doesnt-do).
+        [CONTRIBUTING.md](https://github.com/RonakShishangia/tv-mirror/blob/main/CONTRIBUTING.md#suggest-a-feature)
+        says what fits the project.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What would you like to do?
+      description: What you're trying to do with TV Mirror, and what stops you today.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: How could it work?
+      description: Optional. How you imagine it working on the TV or on your device.

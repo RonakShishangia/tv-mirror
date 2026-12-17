@@ -274,8 +274,9 @@ keyPassword=...
 Without that file, release builds are signed with your machine's debug key: fine for your own TV, not for
 publishing. `scripts/release.sh` builds the APKs for a GitHub release (one per processor type and a universal
 one), checks they're all signed with your key and writes their checksums; `scripts/release.sh --draft` also
-creates a draft release on GitHub for you to check and publish. Push the release's tag first: GitHub tags a
-draft release from its own main branch when you publish it.
+creates a draft release on GitHub for you to check and publish. Tag the commit and push the tag first: `--draft`
+checks the tag is on the commit it builds, so the APKs match the tagged source. [CONTRIBUTING.md](CONTRIBUTING.md#make-a-release-maintainer)
+has the full release steps.
 
 **App ID.** `io.github.ronakshishangia.tvmirror`. If you publish your own build, set your own with
 `./gradlew assembleRelease -PappId=com.example.tvmirror`. Google Play never lets an app change its ID or

@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security problem
+    url: https://github.com/RonakShishangia/tv-mirror/security/advisories/new
+    about: Privately, so it can be fixed before anyone else knows about it.
+  - name: Questions and setting up
+    url: https://ronakshishangia.github.io/tv-mirror/#faq
+    about: Installing, pairing, Fire TV, Wi-Fi problems and more, in the website's FAQ.

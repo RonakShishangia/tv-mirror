@@ -1,0 +1,67 @@
+name: Bug report
+description: Something doesn't work the way the README says it should.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. A **security problem** goes privately through the
+        [Security tab](https://github.com/RonakShishangia/tv-mirror/security/advisories/new), not here.
+        Some limits come from AirPlay or UxPlay: see [What it doesn't do](https://github.com/RonakShishangia/tv-mirror#what-it-doesnt-do).
+  - type: input
+    id: version
+    attributes:
+      label: TV Mirror version
+      description: Shown at the bottom of TV Mirror's own screen on the TV.
+      placeholder: "0.2"
+    validations:
+      required: true
+  - type: input
+    id: tv
+    attributes:
+      label: TV or box
+      description: Make, model and Android version.
+      placeholder: Hisense A4, Android 9
+    validations:
+      required: true
+  - type: input
+    id: sender
+    attributes:
+      label: Sending device
+      description: The iPhone, iPad or Mac, and its iOS, iPadOS or macOS version.
+      placeholder: iPhone 15, iOS 26.1
+    validations:
+      required: true
+  - type: dropdown
+    id: doing
+    attributes:
+      label: What were you doing?
+      options:
+        - Mirroring the screen
+        - Playing music
+        - Sending a YouTube video
+        - Pairing (typing the code)
+        - Installing or starting TV Mirror
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: The steps you took, what you expected, and what happened instead.
+      placeholder: |
+        1. Opened Screen Mirroring on the iPhone and picked the TV
+        2. Typed the code
+        3. Expected the iPhone's screen on the TV, but the TV stayed on the home screen
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs (optional)
+      description: |
+        If you can, run this on a computer right after it happens, with USB debugging on:
+        `adb logcat -d -s TVMirror TVMirror/uxplay TVMirror/video TVMirror/audio`
+        Logs show your devices' names and IP addresses: replace them before you post.
+      render: text
