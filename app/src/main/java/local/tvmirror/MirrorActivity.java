@@ -36,7 +36,7 @@ public final class MirrorActivity extends Activity implements SurfaceHolder.Call
     private TextView status;
     private TextView codeView;
     private LinearLayout buttons;
-    private TextView codeButton, forgetButton, overlayButton;
+    private TextView codeButton, forgetButton, overlayButton, allowButton;
     private TextView credit;
     private int videoW, videoH;
     private boolean leaving;
@@ -75,6 +75,9 @@ public final class MirrorActivity extends Activity implements SurfaceHolder.Call
             Toast.makeText(this, R.string.devices_forgotten, Toast.LENGTH_LONG).show();
         });
         overlayButton = button(v -> openOverlaySetting());
+        // Only someone holding the remote can press this, which is the point (see MirrorEngine.onPairingPaused).
+        allowButton = button(v -> engine.allowPairing());
+        buttons.addView(allowButton);
         buttons.addView(codeButton);
         buttons.addView(forgetButton);
         buttons.addView(overlayButton);
@@ -194,9 +197,12 @@ public final class MirrorActivity extends Activity implements SurfaceHolder.Call
         String code = engine.pendingCode();
         int result = MirrorService.lastStartResult();
         boolean settings = false;
+        int pausedMinutes = code == null ? engine.pairingPauseMinutes() : 0;
         if (code != null) {
             status.setText(R.string.status_code);
             codeView.setText(code);
+        } else if (pausedMinutes > 0) {
+            status.setText(getResources().getQuantityString(R.plurals.status_paused, pausedMinutes, pausedMinutes));
         } else if (engine.isSessionActive()) {
             String who = engine.clientName();
             status.setText(getString(R.string.status_connecting, who.isEmpty() ? "" : " " + who));
@@ -214,9 +220,18 @@ public final class MirrorActivity extends Activity implements SurfaceHolder.Call
             settings = true;
         }
         codeView.setVisibility(code != null ? View.VISIBLE : View.GONE);
-        buttons.setVisibility(settings ? View.VISIBLE : View.GONE);
+        buttons.setVisibility(settings || pausedMinutes > 0 ? View.VISIBLE : View.GONE);
+        allowButton.setVisibility(pausedMinutes > 0 ? View.VISIBLE : View.GONE);
+        if (pausedMinutes > 0) {
+            allowButton.setText(R.string.button_allow_pairing);
+            codeButton.setVisibility(View.GONE);
+            forgetButton.setVisibility(View.GONE);
+            overlayButton.setVisibility(View.GONE);
+            if (!allowButton.hasFocus()) allowButton.requestFocus();
+        }
         if (settings) {
             boolean requires = MirrorService.requiresCode(this);
+            codeButton.setVisibility(View.VISIBLE);
             codeButton.setText(requires ? R.string.button_code_on : R.string.button_code_off);
             forgetButton.setText(R.string.button_forget);
             forgetButton.setVisibility(requires ? View.VISIBLE : View.GONE);

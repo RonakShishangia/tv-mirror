@@ -15,6 +15,12 @@
     <string name="devices_forgotten">Done: every device will be asked for a code again.</string>
     <string name="toast_open_app">Screen mirroring is waiting: open TV Mirror to see it.</string>
     <string name="toast_code">TV Mirror code for the new device: %1$s</string>
+    <string name="toast_pairing_paused">TV Mirror: too many codes went unused, so new devices can\'t pair for now. Open TV Mirror to allow them.</string>
+    <plurals name="status_paused">
+        <item quantity="one">Too many codes went unused, so new devices can\'t pair for %1$d minute.\n\nDevices already allowed still connect.</item>
+        <item quantity="other">Too many codes went unused, so new devices can\'t pair for %1$d minutes.\n\nDevices already allowed still connect.</item>
+    </plurals>
+    <string name="button_allow_pairing">Allow new devices now</string>
     <string name="status_connecting">Connecting%1$s…</string>
     <!-- %1$s: version name. UxPlay's notice stays: its licence (GPL-3.0) asks for it on screen. -->
     <string name="credit">TV Mirror %1$s · Made by Ronak Shishangia\nBuilt on UxPlay (GPL-3.0) · free software, no warranty</string>

@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Pairing codes are now limited. After 5 codes in a row that no device types, new devices can't pair for 1 minute,
+  then 2, 4 and so on, up to an hour. The TV says so once, with an **Allow new devices now** button. Devices already
+  allowed in (iPhone, iPad or Mac) still connect as usual. This stops a script on the network from guessing codes.
+- A newer code replaces the previous one in the pop-up message, instead of queueing behind it.
+
 ## 0.1 (2026-12-17)
 
 First public source release.

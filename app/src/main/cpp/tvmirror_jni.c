@@ -16,6 +16,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 #include <unistd.h>
 
 #include "raop.h"
@@ -34,7 +35,7 @@
 static JavaVM *g_vm;
 static jclass g_bridge;            /* local.tvmirror.NativeBridge (global ref) */
 static jmethodID m_on_video, m_on_audio, m_on_audio_format, m_on_video_size, m_on_connections,
-                 m_on_video_reset, m_on_volume, m_on_flush, m_on_client, m_on_code;
+                 m_on_video_reset, m_on_volume, m_on_flush, m_on_client, m_on_code, m_on_pairing_paused;
 static pthread_key_t g_env_key;
 
 static void detach_thread(void *unused) {
@@ -102,6 +103,56 @@ static void remember_key_locked(const char *pk) {
     memcpy(known_keys[known_count], pk, KEY_B64_LEN);
     known_keys[known_count][KEY_B64_LEN] = '\0';
     known_count++;
+}
+
+/* ---- limit on pairing codes nobody typed ------------------------------------------------------------------
+ * Each pairing attempt gets a new random code and one guess at it (1 in 10,000), but a script on the home network
+ * could keep asking for codes until a guess lands. So after FREE_CODES codes in a row with no device pairing, new
+ * codes are refused for a while: 1 minute, doubling with each further code, up to an hour. A device pairing, or
+ * someone opening TV Mirror on the TV, clears the count. Devices already allowed in never need a code, so they
+ * connect as usual. */
+#define FREE_CODES 5
+#define FIRST_PAUSE_S 60
+#define LONGEST_PAUSE_S 3600
+static pthread_mutex_t pairing_lock = PTHREAD_MUTEX_INITIALIZER;
+static int unused_codes;          /* codes shown since a device last paired */
+static double paused_until;       /* CLOCK_MONOTONIC seconds: no new codes before this */
+static bool pause_reported;       /* the TV already said pairing is paused, for this pause */
+
+static double monotonic_s(void) {
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return (double) ts.tv_sec + (double) ts.tv_nsec / 1e9;
+}
+
+static void allow_pairing(void) {
+    pthread_mutex_lock(&pairing_lock);
+    unused_codes = 0;
+    paused_until = 0;
+    pause_reported = false;
+    pthread_mutex_unlock(&pairing_lock);
+}
+
+/* Called for each code UxPlay makes. Returns 0 if the code may be shown, else the seconds left in the pause
+ * (and *tell is set the first time in a pause, so the TV says it once rather than at every attempt). */
+static int pairing_pause_left(bool *tell) {
+    int left = 0;
+    *tell = false;
+    pthread_mutex_lock(&pairing_lock);
+    double now = monotonic_s();
+    if (now < paused_until) {
+        left = (int) (paused_until - now) + 1;
+        *tell = !pause_reported;
+        pause_reported = true;
+    } else if (++unused_codes >= FREE_CODES) {
+        int doublings = unused_codes - FREE_CODES;
+        int pause = doublings >= 6 ? LONGEST_PAUSE_S : FIRST_PAUSE_S << doublings;
+        if (pause > LONGEST_PAUSE_S) pause = LONGEST_PAUSE_S;
+        paused_until = now + pause;
+        pause_reported = false;
+    }
+    pthread_mutex_unlock(&pairing_lock);
+    return left;
 }
 
 static void load_known_keys(void) {
@@ -283,6 +334,20 @@ static const char *passwd(void *cls, int *len) {
 /* A new device asked to pair: show the code it must type (UxPlay makes a new random one each time). */
 static void display_pin(void *cls, char *pin) {
     (void) cls;
+    bool tell;
+    int left = pairing_pause_left(&tell);
+    if (left > 0) {
+        /* Withdraw the code UxPlay just made, unseen. The sender's next step (pair-setup-pin) then finds no
+         * code and is refused, so it gets no guess at all. This runs on UxPlay's request thread, before that step. */
+        if (raop) raop_set_plist(raop, "pin", 0);
+        LOGI("refused a new pairing: too many unused codes, paused for %d more seconds", left);
+        JNIEnv *penv = tell ? env_for_thread() : NULL;
+        if (penv) {
+            (*penv)->CallStaticVoidMethod(penv, g_bridge, m_on_pairing_paused, (jint) left);
+            clear_exception(penv);
+        }
+        return;
+    }
     LOGI("showing the pairing code on the TV");
     JNIEnv *env = env_for_thread();
     if (!env) return;
@@ -310,6 +375,7 @@ static void register_client(void *cls, const char *device_id, const char *pk, co
         fclose(f);
     }
     pthread_mutex_unlock(&register_lock);
+    allow_pairing();   /* someone typed a code: start counting unused codes again from zero */
     LOGI("new device allowed in: %s", name ? name : "?");
 }
 
@@ -571,6 +637,13 @@ Java_local_tvmirror_NativeBridge_nativeStop(JNIEnv *env, jclass clazz) {
     LOGI("AirPlay receiver stopped");
 }
 
+/* Someone opened TV Mirror on the TV: lift a pause on pairing codes (see pairing_pause_left). */
+JNIEXPORT void JNICALL
+Java_local_tvmirror_NativeBridge_nativeAllowPairing(JNIEnv *env, jclass clazz) {
+    (void) env; (void) clazz;
+    allow_pairing();
+}
+
 /* Back on the remote: drop the sender's connection (its mirroring ends) and keep listening for the next one. */
 JNIEXPORT void JNICALL
 Java_local_tvmirror_NativeBridge_nativeDisconnect(JNIEnv *env, jclass clazz) {
@@ -597,8 +670,10 @@ JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM *vm, void *reserved) {
     m_on_flush = (*env)->GetStaticMethodID(env, g_bridge, "onFlush", "(I)V");
     m_on_client = (*env)->GetStaticMethodID(env, g_bridge, "onClient", "(Ljava/lang/String;)V");
     m_on_code = (*env)->GetStaticMethodID(env, g_bridge, "onCode", "(Ljava/lang/String;)V");
+    m_on_pairing_paused = (*env)->GetStaticMethodID(env, g_bridge, "onPairingPaused", "(I)V");
     if (!m_on_video || !m_on_audio || !m_on_audio_format || !m_on_video_size || !m_on_connections ||
-        !m_on_video_reset || !m_on_volume || !m_on_flush || !m_on_client || !m_on_code) {
+        !m_on_video_reset || !m_on_volume || !m_on_flush || !m_on_client || !m_on_code ||
+        !m_on_pairing_paused) {
         return JNI_ERR;
     }
     pthread_key_create(&g_env_key, detach_thread);

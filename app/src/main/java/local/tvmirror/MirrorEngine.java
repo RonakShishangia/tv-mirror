@@ -5,6 +5,7 @@ import android.content.Intent;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.provider.Settings;
 import android.util.Log;
 import android.view.Surface;
@@ -58,6 +59,8 @@ final class MirrorEngine {
     private float volumeDb;
     private String clientName = "";
     private String code;   // the pairing code a new device must type, while one is waiting
+    private long pairingPausedUntil;   // SystemClock.elapsedRealtime(): no new pairing before this (see below)
+    private Toast codeToast;   // main thread only: the last code shown in a toast, so a newer one replaces it
     private int lastWidth, lastHeight;
 
     private MirrorEngine(Context app) {
@@ -84,6 +87,12 @@ final class MirrorEngine {
 
     synchronized String pendingCode() {
         return code;
+    }
+
+    /** Minutes left, rounded up, in a pause on pairing new devices; 0 if there is none. */
+    synchronized int pairingPauseMinutes() {
+        long left = pairingPausedUntil - SystemClock.elapsedRealtime();
+        return left > 0 ? (int) ((left + 59_999) / 60_000) : 0;
     }
 
     /**
@@ -262,7 +271,9 @@ final class MirrorEngine {
         Log.i(TAG, "a new device is pairing: showing its code");
         main.post(() -> {
             if (!canOpenByItself(app)) {
-                Toast.makeText(app, app.getString(R.string.toast_code, newCode), Toast.LENGTH_LONG).show();
+                cancelCodeToast();
+                codeToast = Toast.makeText(app, app.getString(R.string.toast_code, newCode), Toast.LENGTH_LONG);
+                codeToast.show();
             }
             if (u != null) u.onCodeChanged();
             showPlayer();
@@ -273,6 +284,54 @@ final class MirrorEngine {
     }
 
     private final Runnable expireCode = this::clearCode;
+
+    /**
+     * Too many codes in a row went unused, so new devices can't pair for a while (tvmirror_jni.c refuses them).
+     * Said once per pause: the player shows it, with a button that lifts the pause. Pressing it takes the remote,
+     * so someone on the network can't lift it. Devices already allowed in still connect.
+     */
+    void onPairingPaused(int seconds) {
+        Ui u;
+        synchronized (this) {
+            pairingPausedUntil = SystemClock.elapsedRealtime() + seconds * 1000L;
+            code = null;
+            u = ui;
+        }
+        Log.i(TAG, "pairing paused for " + seconds + " s");
+        main.removeCallbacks(expireCode);
+        main.removeCallbacks(pauseOver);
+        main.postDelayed(pauseOver, seconds * 1000L);
+        main.post(() -> {
+            cancelCodeToast();   // codes still waiting in the toast queue are no use now
+            if (!canOpenByItself(app)) {
+                Toast.makeText(app, R.string.toast_pairing_paused, Toast.LENGTH_LONG).show();
+            }
+            if (u != null) u.onCodeChanged();
+            showPlayer();
+        });
+    }
+
+    private void cancelCodeToast() {
+        if (codeToast != null) codeToast.cancel();
+        codeToast = null;
+    }
+
+    /** The "Allow new devices now" button. */
+    void allowPairing() {
+        NativeBridge.nativeAllowPairing();
+        pauseOver.run();
+    }
+
+    // The pause ran out (the native side lifts its own) or was lifted: refresh the screen.
+    private final Runnable pauseOver = () -> {
+        Ui u;
+        synchronized (this) {
+            pairingPausedUntil = 0;
+            u = ui;
+        }
+        main.removeCallbacks(this.pauseOver);
+        if (u != null) main.post(u::onCodeChanged);
+    };
 
     private void clearCode() {
         Ui u;

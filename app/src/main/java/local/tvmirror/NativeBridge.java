@@ -23,6 +23,9 @@ final class NativeBridge {
     /** Drop the current sender (its mirroring ends) and keep listening. */
     static native void nativeDisconnect();
 
+    /** Someone opened TV Mirror on the TV: new devices may ask for pairing codes again (see onPairingPaused). */
+    static native void nativeAllowPairing();
+
     private static volatile MirrorEngine engine;
 
     static void setEngine(MirrorEngine e) {
@@ -79,5 +82,11 @@ final class NativeBridge {
     static void onCode(String code) {
         MirrorEngine e = engine;
         if (e != null) e.onCode(code);
+    }
+
+    /** Too many codes went unused: new devices can't pair for this many seconds (said once per pause). */
+    static void onPairingPaused(int seconds) {
+        MirrorEngine e = engine;
+        if (e != null) e.onPairingPaused(seconds);
     }
 }
