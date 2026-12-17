@@ -66,6 +66,7 @@
       </a>
       <nav class="top__nav" aria-label="Sections">
         <a href="#how">How it works</a>
+        <a href="#more">Music and video</a>
         <a href="#screens">Screens</a>
         <a href="#honest">Pros and cons</a>
         <a href="#specs">Specs</a>
@@ -244,19 +245,70 @@
             <li class="step" data-step="4">
               <span class="step__n">4</span>
               <h3>Type the code, once</h3>
-              <p>The TV shows a 4-digit code; type it on your device. TV Mirror remembers the device, so next time
-                it connects straight away. Devices that never typed the code can't take over your TV.</p>
+              <p>The TV shows a 4-digit code, even if it's in another app; type it on your device. TV Mirror
+                remembers the device, so next time it connects straight away. Devices that never typed the code
+                can't take over your TV. A code nobody types stops working after 2 minutes: start again for a new one.</p>
             </li>
             <li class="step" data-step="5">
               <span class="step__n">5</span>
               <h3>You're on the big screen</h3>
               <p>Photos, apps and video appear on the TV with sound. Turn the phone sideways and the picture fills
-                the screen. To stop, tap Stop Mirroring, or press <strong>Back</strong> on the TV remote.</p>
+                the screen. To stop, tap Stop Mirroring, or press <strong>Back</strong> or <strong>Home</strong> on the TV remote.</p>
             </li>
           </ol>
           </div>
         </div>
         <p class="story__note">The TV pictures are screenshots of TV Mirror; the phone is a drawing.</p>
+      </div>
+    </section>
+
+    <!-- Music, video links and the settings -->
+    <section class="more" id="more" aria-labelledby="more-title">
+      <div class="wrap">
+        <header class="section-head">
+          <h2 id="more-title">Music, videos and settings</h2>
+          <p>Besides mirroring, the TV plays your music and YouTube videos while you keep using your device.</p>
+        </header>
+        <div class="more__grid">
+          <div class="more__col">
+            <h3>Music</h3>
+            <p>On an iPhone or iPad, tap <strong>AirPlay</strong> in Apple Music, Spotify or any audio app, and pick
+              your TV. On a Mac, use the Music app's AirPlay button, or send all of the Mac's sound: System Settings
+              → Sound → Output → your TV.</p>
+            <p>The TV plays it in Apple Lossless and shows the cover, title, artist and progress.</p>
+            <dl class="keys">
+              <div><dt>OK or play/pause</dt><dd>Play or pause</dd></div>
+              <div><dt>Right, left</dt><dd>Next or previous track</dd></div>
+              <div><dt>Home</dt><dd>Leave the music playing</dd></div>
+              <div><dt>Back</dt><dd>Stop the music</dd></div>
+            </dl>
+            <p>If the app doesn't let the TV control it, the TV says so: use your device instead.</p>
+          </div>
+          <div class="more__col">
+            <h3>YouTube videos</h3>
+            <p>In the YouTube app on an iPhone or iPad, tap <strong>AirPlay</strong> and pick your TV. The TV streams
+              the video from YouTube itself, in up to 1080p, so your device is free meanwhile.</p>
+            <dl class="keys">
+              <div><dt>OK or play/pause</dt><dd>Pause or play</dd></div>
+              <div><dt>Right, left</dt><dd>Jump 10 seconds</dd></div>
+              <div><dt>Up, down</dt><dd>Show how far in you are</dd></div>
+              <div><dt>Back or Home</dt><dd>Stop the video</dd></div>
+            </dl>
+            <p>If a video can't play on the TV, the TV says so: mirror your screen for that one.</p>
+          </div>
+          <div class="more__col">
+            <h3>Settings</h3>
+            <p>On TV Mirror's screen on the TV:</p>
+            <ul class="more__list">
+              <li><strong>New devices need a code.</strong> On at first. Off lets anyone on your Wi-Fi connect without one.</li>
+              <li><strong>Forget allowed devices.</strong> Every device needs the code again, for example after you sell a phone.</li>
+              <li><strong>Smooth motion (60 fps).</strong> On at first. Off caps mirroring at 30 frames a second, for slower TVs.</li>
+              <li><strong>Video links (YouTube).</strong> On at first. Off makes the YouTube app mirror instead, and the TV never goes online.</li>
+              <li><strong>Let mirroring open by itself.</strong> Android 10 and newer; shown until you allow it.</li>
+              <li><strong>Allow new devices now.</strong> Shown only while pairing is paused after unused codes.</li>
+            </ul>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -378,7 +430,8 @@
               <pre><code>TV_HOST=192.168.1.20 scripts/install.sh TV-Mirror-0.2-armeabi-v7a.apk</code></pre>
               <button class="code__copy" type="button">Copy</button>
             </div>
-            <p>Then open TV Mirror once from the TV's apps.</p>
+            <p>Then open TV Mirror once from the TV's apps. Updating from 0.1? The script removes it first, and each
+              device types the code once more.</p>
           </div>
           <aside class="get__play">
             <h3>Waiting for Google Play?</h3>
@@ -427,6 +480,11 @@
               <strong>Forget allowed devices</strong> on TV Mirror's screen.</p>
           </details>
           <details>
+            <summary>Can two devices mirror at once?</summary>
+            <p>No, one at a time. If another device you allowed starts mirroring, it takes over the TV from the
+              first. A device that never typed the code can't.</p>
+          </details>
+          <details>
             <summary>Why is a film black when I mirror it?</summary>
             <p>Many streaming apps block screen mirroring of their videos. Use the TV's own app for those, or the
               app's casting button.</p>
@@ -440,9 +498,9 @@
           </details>
           <details>
             <summary>Can the TV remote control my music?</summary>
-            <p>Yes. While music plays, <strong>OK</strong> plays or pauses, <strong>right</strong> skips to the next
-              track and <strong>left</strong> goes back, on your iPhone or Mac. Home leaves the music playing; Back
-              stops it.</p>
+            <p>Yes. While music plays, <strong>OK</strong> or play/pause plays or pauses, <strong>right</strong> skips
+              to the next track and <strong>left</strong> goes back, on your iPhone or Mac. Home leaves the music
+              playing; Back stops it. If an app doesn't let the TV control it, the TV says so: use your device.</p>
           </details>
           <details>
             <summary>Why does YouTube work but not other video apps?</summary>

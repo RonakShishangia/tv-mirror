@@ -15,16 +15,20 @@ certified or endorsed by Apple.
 
 - **Screen mirroring** from iPhone, iPad and Mac over your home Wi-Fi, with sound, at up to 60 frames a second.
   The picture follows the device when it turns sideways, and the TV follows the device's volume.
-- **Music.** Tap AirPlay in Apple Music, Spotify or any audio app and pick the TV. The sound arrives as Apple
-  Lossless at CD quality, and the TV shows the cover, title, artist and a progress bar. The TV remote controls it: **OK** plays or
-  pauses, **right** and **left** skip tracks. Home leaves the music playing; Back stops it.
+- **Music.** Tap AirPlay in Apple Music, Spotify or any audio app and pick the TV. On a Mac you can also send
+  all of its sound: System Settings → Sound → Output → the TV. The sound arrives as Apple Lossless at CD quality,
+  and the TV shows the cover, title, artist and a progress bar. The TV remote controls it: **OK** (or play/pause)
+  plays or pauses, **right** and **left** (or next/previous) skip tracks. Home leaves the music playing; Back stops
+  it. If the app doesn't let the TV control it, the TV says so.
 - **YouTube videos.** Tap AirPlay in the YouTube app and pick the TV. The TV streams the video itself, in up to
-  1080p, so you can use your phone meanwhile. **OK** pauses, **left** and **right** jump 10 seconds,
-  **Back** stops.
+  1080p, so you can use your phone meanwhile. **OK** pauses, **left** and **right** jump 10 seconds, **up** or
+  **down** shows how far in you are, **Back** or **Home** stops. If a video can't play on the TV, the TV says so;
+  mirror the screen for that one.
 - **Always ready.** It starts with the TV and waits in the background, so there's nothing to open first. While
   waiting it uses about 7 MB of memory and no processor time.
 - **A code for each new device.** The first time a device connects, the TV shows a 4-digit code and the device
-  asks for it. After that the device is remembered. Devices that never typed the code are refused, so no one
+  asks for it. After that the device is remembered. The code shows even when the TV is in another app, and stops
+  working after 2 minutes if nobody types it. Devices that never typed the code are refused, so no one
   else on the Wi-Fi can take over the TV. Guessing is cut off too: after 5 codes in a row that nobody types, new
   devices can't pair for 1 minute, then 2, 4 and so on, up to an hour.
 - **Uses the TV's video chip** to decode the picture (H.264, up to 1080p). While mirroring 1080p, it used
@@ -83,6 +87,9 @@ TV_HOST=192.168.1.20 scripts/install.sh TV-Mirror-0.2-armeabi-v7a.apk
 
 The TV asks to allow your computer the first time. When the install is done, turn USB debugging off again.
 
+**Updating from 0.1:** the script removes 0.1 first (its app ID was different), and each iPhone, iPad and Mac
+types the code once more.
+
 On a **Fire TV**, you can instead turn on Settings → My Fire TV → Developer options → **Apps from Unknown
 Sources** and install the APK with the Downloader app.
 
@@ -100,10 +107,13 @@ permission ("Display over other apps"), Android won't let the player open while 
    and click **Screen Mirroring**.
 2. Pick your TV. It's listed under the TV's own name (TV Settings → Device Preferences → About → Device name).
 3. The first time only: type the 4-digit code shown on the TV.
-4. The TV switches to your screen. To stop, tap **Stop Mirroring** on the device, or press **Back** on the
-   remote.
+4. The TV switches to your screen. To stop, tap **Stop Mirroring** on the device, or press **Back** or
+   **Home** on the remote.
 
-**Play music or a YouTube video:** in the app, tap the AirPlay icon and pick your TV.
+One device mirrors at a time: if another device you allowed starts mirroring, it takes over the TV.
+
+**Play music or a YouTube video:** in the app, tap the AirPlay icon and pick your TV. On a Mac, the Music app has
+the same button, and System Settings → Sound → Output sends all of the Mac's sound to the TV.
 
 ### Settings
 

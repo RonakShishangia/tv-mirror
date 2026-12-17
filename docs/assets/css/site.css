@@ -80,12 +80,13 @@ p { margin: 0; }
   border-bottom: 1px solid rgba(37, 49, 84, 0.6);
 }
 .top__bar { display: flex; align-items: center; gap: 2rem; height: 4rem; }
-.brand { display: inline-flex; align-items: center; gap: 0.6rem; color: var(--screen); text-decoration: none; font-weight: 650; letter-spacing: -0.01em; }
+.brand { display: inline-flex; align-items: center; gap: 0.6rem; color: var(--screen); text-decoration: none; font-weight: 650; letter-spacing: -0.01em; white-space: nowrap; }
 .brand img { border-radius: 7px; }
 .top__nav { display: flex; gap: 1.6rem; margin-left: auto; }
-.top__nav a { color: var(--haze); text-decoration: none; font-size: 0.9375rem; }
+.top__nav a { color: var(--haze); text-decoration: none; font-size: 0.9375rem; white-space: nowrap; }
 .top__nav a:hover { color: var(--screen); }
-@media (max-width: 860px) { .top__nav { display: none; } .top__bar .btn { margin-left: auto; } }
+/* The six links need about 890px on one line. */
+@media (max-width: 960px) { .top__nav { display: none; } .top__bar .btn { margin-left: auto; } }
 
 /* Section heads */
 .section-head { max-width: 44rem; margin-bottom: clamp(2.5rem, 5vw, 4rem); }
@@ -293,6 +294,21 @@ p { margin: 0; }
 .pillar img { width: 100%; height: auto; }
 
 /* ---------- Screens ---------- */
+
+/* ---------- Music, videos and settings ---------- */
+
+.more { padding-block: var(--section); border-top: 1px solid var(--line); }
+.more__grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(2rem, 4vw, 3.5rem); }
+.more__col h3 { font-size: var(--t-h3); padding-bottom: 1rem; border-bottom: 1px solid var(--line); }
+.more__col > p { margin-top: 1rem; color: var(--haze); }
+/* What each remote button does. */
+.keys { margin: 1.25rem 0 0; }
+.keys div { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 1rem; padding: 0.55rem 0; border-bottom: 1px solid var(--line); }
+.keys dt { font-weight: 600; }
+.keys dd { margin: 0; color: var(--haze); }
+.more__list { list-style: none; margin: 0.5rem 0 0; padding: 0; }
+.more__list li { padding: 0.75rem 0; border-bottom: 1px solid var(--line); color: var(--haze); }
+@media (max-width: 960px) { .more__grid { grid-template-columns: minmax(0, 1fr); } }
 
 .screens { padding-block: var(--section); border-top: 1px solid var(--line); }
 .screens__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(2rem, 4vw, 3.5rem) clamp(1.5rem, 3vw, 2.5rem); }
