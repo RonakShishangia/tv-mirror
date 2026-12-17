@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://ronakshishangia.github.io/tv-mirror/sitemap.xml

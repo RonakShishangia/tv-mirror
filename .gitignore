@@ -1,0 +1,19 @@
+# Downloaded and built third-party code (scripts/fetch-sources.sh, scripts/build-openssl.sh)
+third_party/
+# Gradle and build output
+.gradle/
+build/
+app/build/
+app/.cxx/
+*.apk
+*.aab
+# Machine-specific settings and signing keys: never commit these
+local.properties
+keystore.properties
+*.jks
+*.keystore
+# Editors and OS
+.idea/
+*.iml
+.vscode/
+.DS_Store

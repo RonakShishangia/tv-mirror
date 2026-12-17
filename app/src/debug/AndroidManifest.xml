@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Debug builds only: a test trigger for the emulator, where no iPhone can reach the app. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <receiver
+            android:name=".DebugReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="local.tvmirror.debug.SHOW_CODE" />
+            </intent-filter>
+        </receiver>
+    </application>
+</manifest>

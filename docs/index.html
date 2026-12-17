@@ -1,0 +1,447 @@
+<!doctype html>
+<html lang="en" class="no-js">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TV Mirror: screen mirroring from iPhone, iPad and Mac to Android TV</title>
+  <meta name="description" content="TV Mirror is a free, open-source app that lets Android TV and Google TV receive screen mirroring from iPhone, iPad and Mac. No account, no ads, no cloud.">
+  <link rel="canonical" href="https://ronakshishangia.github.io/tv-mirror/">
+  <meta name="theme-color" content="#0d1424">
+  <meta name="color-scheme" content="dark">
+  <link rel="icon" href="assets/img/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
+
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="TV Mirror">
+  <meta property="og:title" content="TV Mirror: your iPhone on your Android TV">
+  <meta property="og:description" content="Free, open-source screen mirroring receiver for Android TV and Google TV. No account, no ads, no cloud.">
+  <meta property="og:url" content="https://ronakshishangia.github.io/tv-mirror/">
+  <meta property="og:image" content="https://ronakshishangia.github.io/tv-mirror/assets/img/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="TV Mirror showing a pairing code on a TV">
+  <meta name="twitter:card" content="summary_large_image">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "TV Mirror",
+    "description": "Receives screen mirroring from iPhone, iPad and Mac on Android TV and Google TV.",
+    "applicationCategory": "MultimediaApplication",
+    "operatingSystem": "Android TV 8.0 or newer",
+    "softwareVersion": "0.1",
+    "license": "https://www.gnu.org/licenses/gpl-3.0.html",
+    "isAccessibleForFree": true,
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "author": { "@type": "Person", "name": "Ronak Shishangia" },
+    "url": "https://ronakshishangia.github.io/tv-mirror/",
+    "sameAs": "https://github.com/RonakShishangia/tv-mirror"
+  }
+  </script>
+
+  <script>
+    // Hide the intro's starting frame until the animation is ready, and never for longer than 3 seconds.
+    (function (d) {
+      d.className = d.className.replace('no-js', 'js js-pending');
+      setTimeout(function () { d.classList.remove('js-pending'); }, 3000);
+    })(document.documentElement);
+  </script>
+  <link rel="stylesheet" href="assets/css/site.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/gsap.min.js" integrity="sha256-PRvqN0qxtwPMXEEFNY7sY8RGXv3Fc5MdwRbjSgoZDBs=" crossorigin="anonymous"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/ScrollTrigger.min.js" integrity="sha256-tbs2BmH0ePD/b/oRUA2M5eK2qvb3KII3zco6rJVIA1o=" crossorigin="anonymous"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/SplitText.min.js" integrity="sha256-eymaayazb9XOHAcS8x1tJfmPmphgd4wtOnjOj4gPLt8=" crossorigin="anonymous"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/DrawSVGPlugin.min.js" integrity="sha256-6VDF+1QoHcyLFyErbl0rHcIlwffiFBkqgEyoOoqO8uY=" crossorigin="anonymous"></script>
+  <script defer src="assets/js/site.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="top">
+    <div class="wrap top__bar">
+      <a class="brand" href="#top" aria-label="TV Mirror, back to top">
+        <img src="assets/img/icon.svg" alt="" width="28" height="28">
+        <span>TV Mirror</span>
+      </a>
+      <nav class="top__nav" aria-label="Sections">
+        <a href="#how">How it works</a>
+        <a href="#screens">Screens</a>
+        <a href="#honest">Pros and cons</a>
+        <a href="#specs">Specs</a>
+        <a href="#faq">FAQ</a>
+      </nav>
+      <a class="btn btn--small" href="https://github.com/RonakShishangia/tv-mirror">GitHub</a>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- Hero: the TV switches on and shows the phone's picture. -->
+    <section class="hero" id="top">
+      <div class="wrap hero__grid">
+        <div class="hero__copy">
+        <h1 class="hero__title" data-intro>Mirror your iPhone to your Android TV.</h1>
+        <p class="hero__lede" data-intro>
+          TV Mirror is a free, open-source app for Android TV and Google TV. It receives screen mirroring from
+          iPhone, iPad and Mac over your Wi-Fi, with sound. No account, no ads, no cloud.
+        </p>
+        <div class="hero__actions" data-intro>
+          <a class="btn btn--primary" href="https://github.com/RonakShishangia/tv-mirror">Get it on GitHub</a>
+          <a class="btn btn--ghost" href="#how">See how it works</a>
+        </div>
+        <p class="hero__status" data-intro>Version 0.1 is out as source code. Google Play is next.</p>
+        </div>
+
+      <div class="hero__stage" aria-hidden="true">
+        <div class="glow glow--lake hero__glow"></div>
+        <div class="tv hero__tv">
+          <div class="tv__bezel">
+            <div class="tv__screen">
+              <div class="tv__picture">
+                <img class="tv__layer is-on" src="assets/img/lake.jpg" alt="" width="1536" height="864" fetchpriority="high">
+                <div class="tv__flash"></div>
+              </div>
+            </div>
+          </div>
+          <div class="tv__stand"></div>
+        </div>
+        <div class="phone phone--land hero__phone">
+          <div class="phone__screen">
+            <img class="ph is-on ph--fill" src="assets/img/lake.jpg" alt="" width="1536" height="864">
+          </div>
+        </div>
+        <svg class="arcs hero__arcs" viewBox="0 0 100 100" fill="none">
+          <path d="M8 70 A30 30 0 0 1 38 100" />
+          <path d="M8 46 A54 54 0 0 1 62 100" />
+          <path d="M8 22 A78 78 0 0 1 86 100" />
+        </svg>
+      </div>
+      </div>
+    </section>
+
+    <!-- How it works: a scroll-driven walk through the real flow. -->
+    <section class="story" id="how" aria-labelledby="how-title">
+      <div class="wrap">
+        <header class="section-head">
+          <h2 id="how-title">How it works</h2>
+          <p>The first time takes a minute. After that, it's three taps on your phone.</p>
+        </header>
+
+        <div class="story__grid">
+          <div class="story__stage" aria-hidden="true">
+            <div class="story__set">
+              <div class="glow glow--app" data-glow="app"></div>
+              <div class="glow glow--lake" data-glow="lake"></div>
+              <div class="tv story__tv">
+                <div class="tv__bezel">
+                  <div class="tv__screen">
+                    <img class="tv__layer is-on" data-tv="ready-first" src="assets/img/ready-first.png" alt="" width="1920" height="1080" loading="lazy">
+                    <img class="tv__layer" data-tv="ready" src="assets/img/ready.png" alt="" width="1920" height="1080" loading="lazy">
+                    <img class="tv__layer" data-tv="code" src="assets/img/code.png" alt="" width="1920" height="1080" loading="lazy">
+                    <div class="tv__layer tv__pillar" data-tv="mirror-portrait">
+                      <div class="pillar"><img src="assets/img/lake.jpg" alt="" width="1536" height="864" loading="lazy"></div>
+                    </div>
+                    <img class="tv__layer" data-tv="mirror-land" src="assets/img/lake.jpg" alt="" width="1536" height="864" loading="lazy">
+                  </div>
+                </div>
+                <div class="tv__stand"></div>
+              </div>
+
+              <div class="phone story__phone">
+                <div class="phone__screen">
+                  <!-- Home screen -->
+                  <div class="ph ph--home is-on" data-ph="home">
+                    <div class="home__grid"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+                    <div class="home__dock"><i></i><i></i><i></i><i></i></div>
+                  </div>
+                  <!-- Control Center -->
+                  <div class="ph ph--cc" data-ph="cc">
+                    <div class="cc__grid">
+                      <div class="cc__tile cc__tile--quad"><i></i><i></i><i></i><i></i></div>
+                      <div class="cc__tile cc__tile--media"><b></b><b></b></div>
+                      <div class="cc__tile cc__tile--slider"><span></span></div>
+                      <div class="cc__tile cc__tile--slider"><span></span></div>
+                      <div class="cc__tile cc__tile--mirror" data-target="cc">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="13" height="10" rx="1.5"/><rect x="8" y="9" width="13" height="10" rx="1.5"/></svg>
+                        <span>Screen Mirroring</span>
+                      </div>
+                      <div class="cc__tile cc__tile--round"></div>
+                      <div class="cc__tile cc__tile--round"></div>
+                    </div>
+                  </div>
+                  <!-- Choosing the TV -->
+                  <div class="ph ph--list" data-ph="list">
+                    <div class="sheet">
+                      <p class="sheet__title">Screen Mirroring</p>
+                      <div class="sheet__row" data-target="list">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8"/></svg>
+                        <span>Living Room TV</span>
+                        <svg class="sheet__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 12l5 5 9-10"/></svg>
+                      </div>
+                    </div>
+                  </div>
+                  <!-- Typing the code -->
+                  <div class="ph ph--code" data-ph="code">
+                    <p class="code__title">Enter the code</p>
+                    <p class="code__sub">shown on Living Room TV</p>
+                    <div class="code__boxes"><span><b>4</b></span><span><b>8</b></span><span><b>2</b></span><span><b>7</b></span></div>
+                    <div class="code__pad">
+                      <i data-key="1">1</i><i data-key="2">2</i><i data-key="3">3</i>
+                      <i data-key="4">4</i><i data-key="5">5</i><i data-key="6">6</i>
+                      <i data-key="7">7</i><i data-key="8">8</i><i data-key="9">9</i>
+                      <i class="code__blank"></i><i data-key="0">0</i><i class="code__blank"></i>
+                    </div>
+                  </div>
+                  <!-- Mirroring: portrait, then turned sideways -->
+                  <div class="ph ph--photo" data-ph="photo">
+                    <img src="assets/img/lake.jpg" alt="" width="1536" height="864" loading="lazy">
+                  </div>
+                  <div class="ph ph--photo-land" data-ph="photo-land">
+                    <img src="assets/img/lake.jpg" alt="" width="1536" height="864" loading="lazy">
+                  </div>
+                  <span class="tap"></span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="story__track">
+          <span class="story__fill" aria-hidden="true"></span>
+          <ol class="story__steps">
+            <li class="step is-active" data-step="1">
+              <span class="step__n">1</span>
+              <h3>Open TV Mirror once</h3>
+              <p>After installing it, open TV Mirror from the TV's apps. It shows the TV's name and how to connect,
+                then stays ready in the background, even after the TV restarts. On Android 10 and newer, also choose
+                <strong>Let mirroring open by itself</strong>.</p>
+            </li>
+            <li class="step" data-step="2">
+              <span class="step__n">2</span>
+              <h3>Open Screen Mirroring</h3>
+              <p>On your iPhone or iPad, swipe down from the top-right corner to open Control Center, then tap
+                <strong>Screen Mirroring</strong>. On a Mac, it's in Control Center in the menu bar.</p>
+            </li>
+            <li class="step" data-step="3">
+              <span class="step__n">3</span>
+              <h3>Pick your TV</h3>
+              <p>Your TV is listed under its own name, the one set in its settings. This one is called
+                Living Room TV.</p>
+            </li>
+            <li class="step" data-step="4">
+              <span class="step__n">4</span>
+              <h3>Type the code, once</h3>
+              <p>The TV shows a 4-digit code; type it on your device. TV Mirror remembers the device, so next time
+                it connects straight away. Devices that never typed the code can't take over your TV.</p>
+            </li>
+            <li class="step" data-step="5">
+              <span class="step__n">5</span>
+              <h3>You're on the big screen</h3>
+              <p>Photos, apps and video appear on the TV with sound. Turn the phone sideways and the picture fills
+                the screen. To stop, tap Stop Mirroring, or press <strong>Back</strong> on the TV remote.</p>
+            </li>
+          </ol>
+          </div>
+        </div>
+        <p class="story__note">The TV pictures are screenshots of TV Mirror; the phone is a drawing.</p>
+      </div>
+    </section>
+
+    <!-- Real screenshots -->
+    <section class="screens" id="screens" aria-labelledby="screens-title">
+      <div class="wrap">
+        <header class="section-head">
+          <h2 id="screens-title">Every screen it has</h2>
+          <p>TV Mirror is one screen with a few states. These are screenshots of version 0.1 on Google TV (Android 14).</p>
+        </header>
+        <div class="screens__grid">
+          <figure class="shot">
+            <a class="tv__bezel" href="assets/img/ready-first.png"><img src="assets/img/ready-first.png" alt="TV Mirror's first screen: TV Mirror is ready, how to connect from iPhone, iPad or Mac, and three buttons: New devices need a code: On, Forget allowed devices, Let mirroring open by itself." width="1920" height="1080" loading="lazy"></a>
+            <figcaption><strong>First open.</strong> How to connect, the code setting, and the button that lets mirroring open by itself.</figcaption>
+          </figure>
+          <figure class="shot">
+            <a class="tv__bezel" href="assets/img/ready.png"><img src="assets/img/ready.png" alt="TV Mirror is ready. You don't need to open this app: it stays ready in the background." width="1920" height="1080" loading="lazy"></a>
+            <figcaption><strong>Ready.</strong> From now on it waits in the background. There's nothing to open before you mirror.</figcaption>
+          </figure>
+          <figure class="shot">
+            <a class="tv__bezel" href="assets/img/code.png"><img src="assets/img/code.png" alt="Type this code on your iPhone, iPad or Mac: 4 8 2 7." width="1920" height="1080" loading="lazy"></a>
+            <figcaption><strong>A new device.</strong> The code it has to type, shown big enough to read from the sofa.</figcaption>
+          </figure>
+          <figure class="shot">
+            <a class="tv__bezel" href="assets/img/setting.png"><img src="assets/img/setting.png" alt="Google TV setting Allow display over other apps, with TV Mirror allowed." width="1920" height="1080" loading="lazy"></a>
+            <figcaption><strong>Android 10 and newer.</strong> The one permission it asks for, so the player can open while you're in another app.</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <!-- Pros and cons -->
+    <section class="honest" id="honest" aria-labelledby="honest-title">
+      <div class="wrap">
+        <header class="section-head">
+          <h2 id="honest-title">What it's good at, and what it isn't</h2>
+          <p>Worth knowing before you install it.</p>
+        </header>
+        <div class="honest__grid">
+          <div class="honest__col honest__col--pro">
+            <h3>Why you might like it</h3>
+            <ul>
+              <li><strong>Free, for real.</strong> GPL-3.0 open source. No ads, no paid tier, no feature held back.</li>
+              <li><strong>Stays in your home.</strong> No account, no sign-in, nothing sent to a server.</li>
+              <li><strong>Always ready.</strong> It starts with the TV, so there's nothing to open before you mirror.</li>
+              <li><strong>Light.</strong> About 7 MB of memory and no processor time while it waits.</li>
+              <li><strong>Smooth on older TVs.</strong> The TV's video chip decodes the picture: about 11% of the processor while mirroring 1080p.</li>
+              <li><strong>Your TV stays yours.</strong> Each new device needs the code shown on the TV.</li>
+              <li><strong>Wide support.</strong> Android 8.0 and newer, 32-bit and 64-bit.</li>
+            </ul>
+          </div>
+          <div class="honest__col honest__col--con">
+            <h3>Where it falls short</h3>
+            <ul>
+              <li><strong>Screen mirroring only.</strong> The AirPlay button in Music, Spotify or YouTube won't list the TV.</li>
+              <li><strong>Protected video stays black.</strong> Many streaming apps block their videos from mirroring.</li>
+              <li><strong>A short delay.</strong> Fine for photos, apps and video; noticeable in fast games.</li>
+              <li><strong>Not from Apple.</strong> An iOS update can break it until UxPlay and TV Mirror catch up.</li>
+              <li><strong>Needs a computer to install, for now.</strong> It isn't on Google Play yet.</li>
+              <li><strong>One extra step on newer TVs.</strong> Android 10 and newer need "Display over other apps" for the player to open by itself.</li>
+              <li><strong>Young.</strong> Tested so far on a Hisense A4 and Google TV's emulator.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Spec sheet -->
+    <section class="specs" id="specs" aria-labelledby="specs-title">
+      <div class="wrap specs__wrap">
+        <header class="section-head">
+          <h2 id="specs-title">Spec sheet</h2>
+          <p>Memory and processor were measured on a Hisense A4 (Android 9) while mirroring from an iPhone and a MacBook Air.</p>
+        </header>
+        <dl class="sheet-spec">
+          <div><dt>Receives from</dt><dd>iPhone, iPad and Mac, with Screen Mirroring</dd></div>
+          <div><dt>Picture</dt><dd>H.264 up to 1080p, decoded by the TV's video chip; follows rotation</dd></div>
+          <div><dt>Sound</dt><dd>AAC; follows the device's volume</dd></div>
+          <div><dt>Access</dt><dd>A 4-digit code for each new device, then remembered. Can be turned off.</dd></div>
+          <div><dt>Memory</dt><dd><span data-count="7">7</span> MB waiting, <span data-count="14">14</span> MB mirroring</dd></div>
+          <div><dt>Processor</dt><dd><span data-count="0">0</span>% waiting, about <span data-count="11">11</span>% mirroring</dd></div>
+          <div><dt>Works on</dt><dd>Android TV and Google TV, Android 8.0 or newer, ARM 32-bit and 64-bit</dd></div>
+          <div><dt>Needs</dt><dd>The TV and the device on the same Wi-Fi. No internet, no account.</dd></div>
+          <div><dt>Download size</dt><dd>About 10 MB</dd></div>
+          <div><dt>Price</dt><dd>Free</dd></div>
+          <div><dt>Licence</dt><dd>GNU GPL v3.0</dd></div>
+          <div><dt>Version</dt><dd>0.1, December 2026</dd></div>
+        </dl>
+      </div>
+    </section>
+
+    <!-- Get it -->
+    <section class="get" id="get" aria-labelledby="get-title">
+      <div class="wrap">
+        <header class="section-head">
+          <h2 id="get-title">Get TV Mirror</h2>
+          <p>Google Play is next. Until then, build it from the source and install it on your TV over Wi-Fi.</p>
+        </header>
+        <div class="get__grid">
+          <div class="get__step">
+            <h3>Build it</h3>
+            <p>Needs JDK 17, the Android SDK and NDK, and CMake, on macOS or Linux. The README lists the exact versions.</p>
+            <div class="code">
+              <pre><code>git clone https://github.com/RonakShishangia/tv-mirror.git
+cd tv-mirror
+scripts/fetch-sources.sh
+scripts/build-openssl.sh
+./gradlew assembleRelease</code></pre>
+              <button class="code__copy" type="button">Copy</button>
+            </div>
+          </div>
+          <div class="get__step">
+            <h3>Install it on the TV</h3>
+            <p>Turn on USB debugging on the TV, use its IP address from Settings → Network, and turn debugging off again afterwards.</p>
+            <div class="code">
+              <pre><code>TV_HOST=192.168.1.20 scripts/install.sh</code></pre>
+              <button class="code__copy" type="button">Copy</button>
+            </div>
+            <p>Then open TV Mirror once from the TV's apps.</p>
+          </div>
+          <aside class="get__play">
+            <h3>Waiting for Google Play?</h3>
+            <p>On GitHub, choose <strong>Watch</strong>, then <strong>Custom</strong>, then <strong>Releases</strong>. GitHub will tell you when it's out.</p>
+            <a class="btn btn--primary" href="https://github.com/RonakShishangia/tv-mirror">Watch on GitHub</a>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section class="faq" id="faq" aria-labelledby="faq-title">
+      <div class="wrap faq__wrap">
+        <header class="section-head">
+          <h2 id="faq-title">Questions</h2>
+        </header>
+        <div class="faq__list">
+          <details>
+            <summary>Is this AirPlay?</summary>
+            <p>TV Mirror receives the screen mirroring that iPhone, iPad and Mac send with AirPlay, using UxPlay's
+              open-source implementation. It isn't made or certified by Apple, and it doesn't do AirPlay sound or
+              video casting, only screen mirroring.</p>
+          </details>
+          <details>
+            <summary>Does it need the internet?</summary>
+            <p>No. The picture and sound go straight from your device to the TV over your Wi-Fi.</p>
+          </details>
+          <details>
+            <summary>Why does it ask for "Display over other apps"?</summary>
+            <p>Android 10 and newer don't let an app open its screen while you're in another app. This permission
+              lets the player appear when you start mirroring. Without it, open TV Mirror before you mirror.</p>
+          </details>
+          <details>
+            <summary>My TV doesn't appear on the iPhone.</summary>
+            <p>Check both are on the same Wi-Fi, and not a guest network. Then open TV Mirror on the TV: its screen
+              says whether it's ready, and starts it if it had stopped. Restarting the TV also starts it.</p>
+          </details>
+          <details>
+            <summary>Can someone else take over my TV?</summary>
+            <p>Not with the code on, which is the default. Only devices that typed the code shown on your TV can
+              connect. To start over, choose <strong>Forget allowed devices</strong> on TV Mirror's screen.</p>
+          </details>
+          <details>
+            <summary>Why is a film black when I mirror it?</summary>
+            <p>Many streaming apps block screen mirroring of their videos. Use the TV's own app for those, or the
+              app's casting button.</p>
+          </details>
+          <details>
+            <summary>Which TVs does it work on?</summary>
+            <p>Android TV and Google TV with Android 8.0 or newer, on ARM chips, which covers most of them. It has
+              been tested on a Hisense A4 and on Google TV's Android 14 emulator. If you try it on another TV,
+              please share how it went in a GitHub issue.</p>
+          </details>
+          <details>
+            <summary>Is it really free?</summary>
+            <p>Yes. It's free software under the GNU GPL v3.0: you can use it, read the code, change it and share it.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap foot__grid">
+      <div>
+        <a class="brand" href="#top"><img src="assets/img/icon.svg" alt="" width="28" height="28"><span>TV Mirror</span></a>
+        <p>Made by Ronak Shishangia. Built on <a href="https://github.com/FDH2/UxPlay">UxPlay</a>.</p>
+      </div>
+      <ul class="foot__links">
+        <li><a href="https://github.com/RonakShishangia/tv-mirror">Source code</a></li>
+        <li><a href="https://github.com/RonakShishangia/tv-mirror/blob/main/CHANGELOG.md">Changelog</a></li>
+        <li><a href="https://github.com/RonakShishangia/tv-mirror/blob/main/LICENSE">Licence (GPL-3.0)</a></li>
+        <li><a href="https://github.com/RonakShishangia/tv-mirror/blob/main/THIRD-PARTY-NOTICES.md">Third-party notices</a></li>
+        <li><a href="https://github.com/RonakShishangia/tv-mirror/security">Report a security problem</a></li>
+      </ul>
+      <p class="foot__legal">
+        Apple, AirPlay, iPhone, iPad and Mac are trademarks of Apple Inc. Android, Android TV and Google TV are
+        trademarks of Google LLC. TV Mirror is an independent project and is not affiliated with either company.
+        Lake photo by Ales Krivec (CC0). This site sets no cookies and uses no analytics.
+      </p>
+    </div>
+  </footer>
+</body>
+</html>
