@@ -9,6 +9,7 @@
 - Fixed: a device that had paired with the TV before (for example after **Forget allowed devices**) couldn't pair
   again. It first sends a wrong guess by itself, and that used up the code before the person could type it. Each
   code now takes up to 3 tries (`patches/uxplay-pin-tries.patch`).
+- A pairing code nobody types now stops working after 2 minutes, when it leaves the TV screen.
 
 ## 0.1 (2026-12-17)
 
