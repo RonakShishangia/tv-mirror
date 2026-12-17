@@ -13,7 +13,7 @@
 
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="TV Mirror">
-  <meta property="og:title" content="TV Mirror: your iPhone on your Android TV">
+  <meta property="og:title" content="TV Mirror: your iPhone or Mac on your Android TV">
   <meta property="og:description" content="Free, open-source screen mirroring receiver for Android TV and Google TV. No account, no ads, no cloud.">
   <meta property="og:url" content="https://ronakshishangia.github.io/tv-mirror/">
   <meta property="og:image" content="https://ronakshishangia.github.io/tv-mirror/assets/img/og.png">
@@ -79,7 +79,7 @@
     <section class="hero" id="top">
       <div class="wrap hero__grid">
         <div class="hero__copy">
-        <h1 class="hero__title" data-intro>Mirror your iPhone to your Android TV.</h1>
+        <h1 class="hero__title" data-intro>Mirror your iPhone or Mac to your Android TV.</h1>
         <p class="hero__lede" data-intro>
           TV Mirror is a free, open-source app for Android TV and Google TV. It receives screen mirroring from
           iPhone, iPad and Mac over your Wi-Fi, with sound. No account, no ads, no cloud.
@@ -289,7 +289,7 @@
               <li><strong>Always ready.</strong> It starts with the TV, so there's nothing to open before you mirror.</li>
               <li><strong>Light.</strong> About 7 MB of memory and no processor time while it waits.</li>
               <li><strong>Smooth on older TVs.</strong> The TV's video chip decodes the picture: about 11% of the processor while mirroring 1080p.</li>
-              <li><strong>Your TV stays yours.</strong> Each new device needs the code shown on the TV.</li>
+              <li><strong>Your TV stays yours.</strong> Each new device needs the code shown on the TV, and guessing codes is cut off.</li>
               <li><strong>Wide support.</strong> Android 8.0 and newer, 32-bit and 64-bit.</li>
             </ul>
           </div>
@@ -320,7 +320,7 @@
           <div><dt>Receives from</dt><dd>iPhone, iPad and Mac, with Screen Mirroring</dd></div>
           <div><dt>Picture</dt><dd>H.264 up to 1080p, decoded by the TV's video chip; follows rotation</dd></div>
           <div><dt>Sound</dt><dd>AAC; follows the device's volume</dd></div>
-          <div><dt>Access</dt><dd>A 4-digit code for each new device, then remembered. Can be turned off.</dd></div>
+          <div><dt>Access</dt><dd>A 4-digit code for each new device, then remembered. After 5 unused codes, a pause of up to an hour. Can be turned off.</dd></div>
           <div><dt>Memory</dt><dd><span data-count="7">7</span> MB waiting, <span data-count="14">14</span> MB mirroring</dd></div>
           <div><dt>Processor</dt><dd><span data-count="0">0</span>% waiting, about <span data-count="11">11</span>% mirroring</dd></div>
           <div><dt>Works on</dt><dd>Android TV and Google TV, Android 8.0 or newer, ARM 32-bit and 64-bit</dd></div>
@@ -394,14 +394,17 @@ scripts/build-openssl.sh
               lets the player appear when you start mirroring. Without it, open TV Mirror before you mirror.</p>
           </details>
           <details>
-            <summary>My TV doesn't appear on the iPhone.</summary>
+            <summary>My TV doesn't appear on my iPhone or Mac.</summary>
             <p>Check both are on the same Wi-Fi, and not a guest network. Then open TV Mirror on the TV: its screen
               says whether it's ready, and starts it if it had stopped. Restarting the TV also starts it.</p>
           </details>
           <details>
             <summary>Can someone else take over my TV?</summary>
             <p>Not with the code on, which is the default. Only devices that typed the code shown on your TV can
-              connect. To start over, choose <strong>Forget allowed devices</strong> on TV Mirror's screen.</p>
+              connect. Guessing doesn't work either: after 5 codes in a row that nobody types, the TV stops giving
+              out codes for a while (1 minute at first, up to an hour) and says so, with a button to allow new
+              devices again. Devices you already allowed still connect. To start over, choose
+              <strong>Forget allowed devices</strong> on TV Mirror's screen.</p>
           </details>
           <details>
             <summary>Why is a film black when I mirror it?</summary>

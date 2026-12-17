@@ -5,7 +5,7 @@ no ads, no cloud.
 
 **Website:** [ronakshishangia.github.io/tv-mirror](https://ronakshishangia.github.io/tv-mirror/)
 
-![TV Mirror on Google TV, showing the 4-digit code a new iPhone types once](docs/assets/img/code.png)
+![TV Mirror on Google TV, showing the 4-digit code a new iPhone or Mac types once](docs/assets/img/code.png)
 
 Made by Ronak Shishangia, built on [UxPlay](https://github.com/FDH2/UxPlay). TV Mirror is not made,
 certified or endorsed by Apple.
@@ -18,7 +18,8 @@ certified or endorsed by Apple.
   mirror. While waiting it uses about 7 MB of memory and no processor time.
 - **A code for each new device.** The first time a device connects, the TV shows a 4-digit code and the device
   asks for it. After that the device is remembered. Devices that never typed the code are refused, so no one
-  else on the Wi-Fi can take over the TV.
+  else on the Wi-Fi can take over the TV. Guessing is cut off too: after 5 codes in a row that nobody types, new
+  devices can't pair for 1 minute, then 2, 4 and so on, up to an hour.
 - **Uses the TV's video chip** to decode the picture (H.264, up to 1080p). While mirroring 1080p, it used
   about 11% of the processor and 14 MB of memory on a Hisense A4 (Android 9).
 - **Back or Home** on the TV remote stops mirroring.
@@ -107,6 +108,8 @@ Open TV Mirror on the TV:
 
 - **New devices need a code: On / Off.** Off lets anyone on the Wi-Fi mirror without a code.
 - **Forget allowed devices.** Every device needs the code again, for example after selling a phone.
+- **Allow new devices now.** Only shown while pairing is paused after too many unused codes. It takes the remote,
+  so no one on the network can lift the pause.
 - **Let mirroring open by itself** (Android 10+). Only shown until it's allowed.
 
 ## Privacy
