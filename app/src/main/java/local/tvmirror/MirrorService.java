@@ -12,16 +12,19 @@ import android.net.LinkAddress;
 import android.net.LinkProperties;
 import android.net.Network;
 import android.net.wifi.WifiManager;
+import android.os.Build;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.IBinder;
 import android.provider.Settings;
+import android.text.TextUtils;
 import android.util.Log;
 
 import java.io.File;
 import java.security.SecureRandom;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * Keeps the AirPlay receiver ready in the background ("always ready"). While idle only the native listener
@@ -30,9 +33,11 @@ import java.util.List;
 public final class MirrorService extends Service {
     private static final String TAG = "TVMirror";
     private static final String CHANNEL = "receiver";
-    static final int WIDTH = 1920, HEIGHT = 1080, MAX_FPS = 30;
+    static final int WIDTH = 1920, HEIGHT = 1080;
     private static final String PREFS = "receiver";
     private static final String KEY_REQUIRE_CODE = "require_code";
+    private static final String KEY_SMOOTH = "smooth_motion";
+    private static final String KEY_VIDEO_LINKS = "video_links";
     private static final String ACTION_RESTART = "local.tvmirror.RESTART";
     private static final String ALLOWED_DEVICES = "allowed-devices.txt";
 
@@ -46,7 +51,13 @@ public final class MirrorService extends Service {
     private boolean serverRunning;
 
     static void start(Context context) {
-        context.startForegroundService(new Intent(context, MirrorService.class));
+        startService(context, new Intent(context, MirrorService.class));
+    }
+
+    /** Android 8+ requires a foreground service to be started as one; Android 7.1 has no such call. */
+    private static void startService(Context context, Intent intent) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) context.startForegroundService(intent);
+        else context.startService(intent);
     }
 
     /** Whether a new device must type a code shown on the TV before it can mirror (on unless turned off). */
@@ -56,6 +67,33 @@ public final class MirrorService extends Service {
 
     static void setRequiresCode(Context context, boolean on) {
         context.getSharedPreferences(PREFS, MODE_PRIVATE).edit().putBoolean(KEY_REQUIRE_CODE, on).apply();
+        restart(context);
+    }
+
+    /** Mirroring at up to 60 frames a second (on unless turned off); off caps it at 30, for slower TVs. */
+    static boolean smoothMotion(Context context) {
+        return context.getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(KEY_SMOOTH, true);
+    }
+
+    static void setSmoothMotion(Context context, boolean on) {
+        context.getSharedPreferences(PREFS, MODE_PRIVATE).edit().putBoolean(KEY_SMOOTH, on).apply();
+        restart(context);
+    }
+
+    static int maxFps(Context context) {
+        return smoothMotion(context) ? 60 : 30;
+    }
+
+    /**
+     * Whether apps such as YouTube may send a video link for the TV to stream itself, rather than mirroring the
+     * phone's screen (on unless turned off). The TV then fetches the video from the app's servers.
+     */
+    static boolean videoLinks(Context context) {
+        return context.getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(KEY_VIDEO_LINKS, true);
+    }
+
+    static void setVideoLinks(Context context, boolean on) {
+        context.getSharedPreferences(PREFS, MODE_PRIVATE).edit().putBoolean(KEY_VIDEO_LINKS, on).apply();
         restart(context);
     }
 
@@ -69,7 +107,7 @@ public final class MirrorService extends Service {
 
     /** Restart the receiver so a changed setting takes effect. Any mirroring in progress ends. */
     private static void restart(Context context) {
-        context.startForegroundService(new Intent(context, MirrorService.class).setAction(ACTION_RESTART));
+        startService(context, new Intent(context, MirrorService.class).setAction(ACTION_RESTART));
     }
 
     /** 0 when the receiver is running, a negative code when it failed to start, MIN_VALUE before the first start. */
@@ -86,10 +124,16 @@ public final class MirrorService extends Service {
     @Override
     public void onCreate() {
         super.onCreate();
-        NotificationManager nm = getSystemService(NotificationManager.class);
-        nm.createNotificationChannel(new NotificationChannel(CHANNEL, getString(R.string.channel_name),
-                NotificationManager.IMPORTANCE_MIN));
-        Notification n = new Notification.Builder(this, CHANNEL)
+        Notification.Builder builder;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            NotificationManager nm = getSystemService(NotificationManager.class);
+            nm.createNotificationChannel(new NotificationChannel(CHANNEL, getString(R.string.channel_name),
+                    NotificationManager.IMPORTANCE_MIN));
+            builder = new Notification.Builder(this, CHANNEL);
+        } else {
+            builder = new Notification.Builder(this).setPriority(Notification.PRIORITY_MIN);
+        }
+        Notification n = builder
                 .setSmallIcon(R.drawable.ic_mirror)
                 .setContentTitle(getString(R.string.app_name))
                 .setContentText(getString(R.string.notification_text))
@@ -114,21 +158,26 @@ public final class MirrorService extends Service {
         networkCallback = new ConnectivityManager.NetworkCallback() {
             @Override
             public void onLinkPropertiesChanged(Network network, LinkProperties lp) {
-                List<String> list = new ArrayList<>();
-                for (LinkAddress a : lp.getLinkAddresses()) list.add(a.getAddress().getHostAddress());
-                String addresses = String.join(",", list);
-                if (!addresses.equals(lastAddresses)) {
-                    boolean first = lastAddresses.isEmpty();
-                    lastAddresses = addresses;
-                    if (!first) {
-                        Log.i(TAG, "network changed (" + addresses + "): restarting the receiver");
-                        handler.removeCallbacksAndMessages(null);
-                        handler.postDelayed(MirrorService.this::restartServer, 2000);
-                    }
-                }
+                handler.post(() -> linkChanged(lp));
             }
         };
-        cm.registerDefaultNetworkCallback(networkCallback, handler);
+        // registerDefaultNetworkCallback(callback, handler) needs Android 8: post to the worker thread instead.
+        cm.registerDefaultNetworkCallback(networkCallback);
+    }
+
+    /** Worker thread: the TV's addresses changed (a new Wi-Fi network, a new IP address). */
+    private void linkChanged(LinkProperties lp) {
+        List<String> list = new ArrayList<>();
+        for (LinkAddress a : lp.getLinkAddresses()) list.add(a.getAddress().getHostAddress());
+        String addresses = TextUtils.join(",", list);
+        if (addresses.equals(lastAddresses)) return;
+        boolean first = lastAddresses.isEmpty();
+        lastAddresses = addresses;
+        if (!first) {
+            Log.i(TAG, "network changed (" + addresses + "): restarting the receiver");
+            handler.removeCallbacksAndMessages(null);
+            handler.postDelayed(this::restartServer, 2000);
+        }
     }
 
     @Override
@@ -166,8 +215,8 @@ public final class MirrorService extends Service {
         String name = receiverName(this);
         String key = new File(getFilesDir(), "airplay-key.pem").getPath();
         String allowed = new File(getFilesDir(), ALLOWED_DEVICES).getPath();
-        int result = NativeBridge.nativeStart(name, deviceId(), key, WIDTH, HEIGHT, MAX_FPS, requiresCode(this),
-                allowed);
+        int result = NativeBridge.nativeStart(name, deviceId(), key, WIDTH, HEIGHT, maxFps(this), requiresCode(this),
+                allowed, videoLinks(this), Locale.getDefault().getLanguage());
         lastStartResult = result;
         serverRunning = result == 0;
         if (serverRunning) {
@@ -200,15 +249,21 @@ public final class MirrorService extends Service {
         if (id == null) {
             byte[] b = new byte[6];
             new SecureRandom().nextBytes(b);
-            b[0] = (byte) ((b[0] & 0xfc) | 0x02);   // locally administered, unicast
-            StringBuilder s = new StringBuilder();
-            for (int i = 0; i < 6; i++) {
-                if (i > 0) s.append(':');
-                s.append(String.format("%02x", b[i] & 0xff));
-            }
-            id = s.toString();
+            id = deviceIdFrom(b);
             p.edit().putString("device_id", id).apply();
         }
         return id;
+    }
+
+    /** A MAC-style id from 6 random bytes, marked locally administered and unicast so it can't be a real one. */
+    static String deviceIdFrom(byte[] b) {
+        StringBuilder s = new StringBuilder();
+        for (int i = 0; i < 6; i++) {
+            int v = b[i] & 0xff;
+            if (i == 0) v = (v & 0xfc) | 0x02;
+            if (i > 0) s.append(':');
+            s.append(String.format(Locale.ROOT, "%02x", v));
+        }
+        return s.toString();
     }
 }

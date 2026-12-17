@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>TV Mirror: screen mirroring from iPhone, iPad and Mac to Android TV</title>
-  <meta name="description" content="TV Mirror is a free, open-source app that lets Android TV and Google TV receive screen mirroring from iPhone, iPad and Mac. No account, no ads, no cloud.">
+  <title>TV Mirror: screen mirroring, music and YouTube from iPhone, iPad and Mac to Android TV</title>
+  <meta name="description" content="TV Mirror is a free, open-source app that lets Android TV, Google TV and Fire TV receive screen mirroring, music and YouTube videos from iPhone, iPad and Mac. No account, no ads, no cloud.">
   <link rel="canonical" href="https://ronakshishangia.github.io/tv-mirror/">
   <meta name="theme-color" content="#0d1424">
   <meta name="color-scheme" content="dark">
@@ -14,7 +14,7 @@
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="TV Mirror">
   <meta property="og:title" content="TV Mirror: your iPhone or Mac on your Android TV">
-  <meta property="og:description" content="Free, open-source screen mirroring receiver for Android TV and Google TV. No account, no ads, no cloud.">
+  <meta property="og:description" content="Free, open-source receiver for screen mirroring, music and YouTube on Android TV, Google TV and Fire TV. No account, no ads, no cloud.">
   <meta property="og:url" content="https://ronakshishangia.github.io/tv-mirror/">
   <meta property="og:image" content="https://ronakshishangia.github.io/tv-mirror/assets/img/og.png">
   <meta property="og:image:width" content="1200">
@@ -27,10 +27,11 @@
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
     "name": "TV Mirror",
-    "description": "Receives screen mirroring from iPhone, iPad and Mac on Android TV and Google TV.",
+    "description": "Receives screen mirroring, music and YouTube videos from iPhone, iPad and Mac on Android TV, Google TV and Fire TV.",
     "applicationCategory": "MultimediaApplication",
-    "operatingSystem": "Android TV 8.0 or newer",
-    "softwareVersion": "0.1",
+    "operatingSystem": "Android 7.1 or newer",
+    "softwareVersion": "0.2",
+    "downloadUrl": "https://github.com/RonakShishangia/tv-mirror/releases/latest",
     "license": "https://www.gnu.org/licenses/gpl-3.0.html",
     "isAccessibleForFree": true,
     "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
@@ -81,14 +82,15 @@
         <div class="hero__copy">
         <h1 class="hero__title" data-intro>Mirror your iPhone or Mac to your Android TV.</h1>
         <p class="hero__lede" data-intro>
-          TV Mirror is a free, open-source app for Android TV and Google TV. It receives screen mirroring from
-          iPhone, iPad and Mac over your Wi-Fi, with sound. No account, no ads, no cloud.
+          TV Mirror is a free, open-source app for Android TV, Google TV and Fire TV. It receives screen mirroring
+          from iPhone, iPad and Mac over your Wi-Fi, plays your music with its cover art, and streams YouTube
+          videos you send it. No account, no ads, no cloud.
         </p>
         <div class="hero__actions" data-intro>
-          <a class="btn btn--primary" href="https://github.com/RonakShishangia/tv-mirror">Get it on GitHub</a>
+          <a class="btn btn--primary" href="https://github.com/RonakShishangia/tv-mirror/releases/latest">Download the APK</a>
           <a class="btn btn--ghost" href="#how">See how it works</a>
         </div>
-        <p class="hero__status" data-intro>Version 0.1 is out as source code. Google Play is next.</p>
+        <p class="hero__status" data-intro>Version 0.2: music, YouTube and 60 fps. Google Play is next.</p>
         </div>
 
       <div class="hero__stage" aria-hidden="true">
@@ -250,15 +252,15 @@
       <div class="wrap">
         <header class="section-head">
           <h2 id="screens-title">Every screen it has</h2>
-          <p>TV Mirror is one screen with a few states. These are screenshots of version 0.1 on Google TV (Android 14).</p>
+          <p>TV Mirror is one screen with a few states. These are screenshots of version 0.2 on Google TV (Android 14).</p>
         </header>
         <div class="screens__grid">
           <figure class="shot">
-            <a class="tv__bezel" href="assets/img/ready-first.png"><img src="assets/img/ready-first.png" alt="TV Mirror's first screen: TV Mirror is ready, how to connect from iPhone, iPad or Mac, and three buttons: New devices need a code: On, Forget allowed devices, Let mirroring open by itself." width="1920" height="1080" loading="lazy"></a>
-            <figcaption><strong>First open.</strong> How to connect, the code setting, and the button that lets mirroring open by itself.</figcaption>
+            <a class="tv__bezel" href="assets/img/ready-first.png"><img src="assets/img/ready-first.png" alt="TV Mirror's first screen: TV Mirror is ready, how to mirror an iPhone, iPad or Mac and how to play music or a YouTube video, and the buttons: Let mirroring open by itself, New devices need a code: On, Forget allowed devices, Smooth motion (60 fps): On, Video links (YouTube): On." width="1920" height="1080" loading="lazy"></a>
+            <figcaption><strong>First open.</strong> How to connect, the settings, and the button that lets mirroring open by itself.</figcaption>
           </figure>
           <figure class="shot">
-            <a class="tv__bezel" href="assets/img/ready.png"><img src="assets/img/ready.png" alt="TV Mirror is ready. You don't need to open this app: it stays ready in the background." width="1920" height="1080" loading="lazy"></a>
+            <a class="tv__bezel" href="assets/img/ready.png"><img src="assets/img/ready.png" alt="TV Mirror is ready. You don't need to open this app: it stays ready in the background. Below, the four settings." width="1920" height="1080" loading="lazy"></a>
             <figcaption><strong>Ready.</strong> From now on it waits in the background. There's nothing to open before you mirror.</figcaption>
           </figure>
           <figure class="shot">
@@ -268,6 +270,14 @@
           <figure class="shot">
             <a class="tv__bezel" href="assets/img/setting.png"><img src="assets/img/setting.png" alt="Google TV setting Allow display over other apps, with TV Mirror allowed." width="1920" height="1080" loading="lazy"></a>
             <figcaption><strong>Android 10 and newer.</strong> The one permission it asks for, so the player can open while you're in another app.</figcaption>
+          </figure>
+          <figure class="shot">
+            <a class="tv__bezel" href="assets/img/now-playing.png"><img src="assets/img/now-playing.png" alt="Now playing: the album cover, the title Midnight Ferry, the artist Harbour Lights, the album Tide Tables, and a progress bar at 1:07 with 2:22 to go, over a blurred copy of the cover." width="1920" height="1080" loading="lazy"></a>
+            <figcaption><strong>Music.</strong> Cover, track and progress while your iPhone or Mac plays to the TV. The remote plays, pauses and skips. (A made-up track.)</figcaption>
+          </figure>
+          <figure class="shot">
+            <a class="tv__bezel" href="assets/img/video.jpg"><img src="assets/img/video.jpg" alt="A video playing full screen, paused, with a progress bar and Paused 0:07 / 0:40." width="1280" height="720" loading="lazy"></a>
+            <figcaption><strong>A video link.</strong> The TV streams the video itself; OK pauses, left and right jump 10 seconds. (A test video.)</figcaption>
           </figure>
         </div>
       </div>
@@ -290,19 +300,22 @@
               <li><strong>Light.</strong> About 7 MB of memory and no processor time while it waits.</li>
               <li><strong>Smooth on older TVs.</strong> The TV's video chip decodes the picture: about 11% of the processor while mirroring 1080p.</li>
               <li><strong>Your TV stays yours.</strong> Each new device needs the code shown on the TV, and guessing codes is cut off.</li>
-              <li><strong>Wide support.</strong> Android 8.0 and newer, 32-bit and 64-bit.</li>
+              <li><strong>More than mirroring.</strong> Music with cover art and remote control, and YouTube videos the TV streams itself.</li>
+              <li><strong>Smooth.</strong> Mirroring at up to 60 frames a second.</li>
+              <li><strong>Wide support.</strong> Android 7.1 and newer: TVs, Fire TV, ARM and Intel boxes, even phones.</li>
             </ul>
           </div>
           <div class="honest__col honest__col--con">
             <h3>Where it falls short</h3>
             <ul>
-              <li><strong>Screen mirroring only.</strong> The AirPlay button in Music, Spotify or YouTube won't list the TV.</li>
+              <li><strong>Video links from YouTube only.</strong> Other apps' AirPlay video doesn't play by itself; mirror instead. Photos from the Photos app need mirroring too.</li>
+              <li><strong>No multi-room.</strong> The TV can't join an AirPlay 2 speaker group.</li>
               <li><strong>Protected video stays black.</strong> Many streaming apps block their videos from mirroring.</li>
               <li><strong>A short delay.</strong> Fine for photos, apps and video; noticeable in fast games.</li>
               <li><strong>Not from Apple.</strong> An iOS update can break it until UxPlay and TV Mirror catch up.</li>
-              <li><strong>Needs a computer to install, for now.</strong> It isn't on Google Play yet.</li>
+              <li><strong>Installed by hand, for now.</strong> It isn't on Google Play yet: you install the APK yourself.</li>
               <li><strong>One extra step on newer TVs.</strong> Android 10 and newer need "Display over other apps" for the player to open by itself.</li>
-              <li><strong>Young.</strong> Tested so far on a Hisense A4 and Google TV's emulator.</li>
+              <li><strong>Young.</strong> Tested so far on a Hisense A4 and Google TV's emulator, not yet on a Fire TV.</li>
             </ul>
           </div>
         </div>
@@ -317,18 +330,18 @@
           <p>Memory and processor were measured on a Hisense A4 (Android 9) while mirroring from an iPhone and a MacBook Air.</p>
         </header>
         <dl class="sheet-spec">
-          <div><dt>Receives from</dt><dd>iPhone, iPad and Mac, with Screen Mirroring</dd></div>
-          <div><dt>Picture</dt><dd>H.264 up to 1080p, decoded by the TV's video chip; follows rotation</dd></div>
-          <div><dt>Sound</dt><dd>AAC; follows the device's volume</dd></div>
+          <div><dt>Receives from</dt><dd>iPhone, iPad and Mac: screen mirroring, music from any audio app, YouTube video links</dd></div>
+          <div><dt>Picture</dt><dd>H.264 up to 1080p at up to 60 fps, decoded by the TV's video chip; follows rotation</dd></div>
+          <div><dt>Sound</dt><dd>AAC when mirroring, Apple Lossless for music; follows the device's volume</dd></div>
           <div><dt>Access</dt><dd>A 4-digit code for each new device, then remembered. After 5 unused codes, a pause of up to an hour. Can be turned off.</dd></div>
           <div><dt>Memory</dt><dd><span data-count="7">7</span> MB waiting, <span data-count="14">14</span> MB mirroring</dd></div>
           <div><dt>Processor</dt><dd><span data-count="0">0</span>% waiting, about <span data-count="11">11</span>% mirroring</dd></div>
-          <div><dt>Works on</dt><dd>Android TV and Google TV, Android 8.0 or newer, ARM 32-bit and 64-bit</dd></div>
-          <div><dt>Needs</dt><dd>The TV and the device on the same Wi-Fi. No internet, no account.</dd></div>
-          <div><dt>Download size</dt><dd>About 10 MB</dd></div>
+          <div><dt>Works on</dt><dd>Android 7.1 or newer: Android TV, Google TV, Fire TV, boxes, phones; ARM and Intel, 32-bit and 64-bit</dd></div>
+          <div><dt>Needs</dt><dd>The TV and the device on the same Wi-Fi. No account. Internet only for YouTube videos.</dd></div>
+          <div><dt>Download size</dt><dd>4 to 7 MB for your TV's processor, 22 MB universal</dd></div>
           <div><dt>Price</dt><dd>Free</dd></div>
           <div><dt>Licence</dt><dd>GNU GPL v3.0</dd></div>
-          <div><dt>Version</dt><dd>0.1, December 2026</dd></div>
+          <div><dt>Version</dt><dd>0.2, December 2026</dd></div>
         </dl>
       </div>
     </section>
@@ -338,26 +351,18 @@
       <div class="wrap">
         <header class="section-head">
           <h2 id="get-title">Get TV Mirror</h2>
-          <p>Google Play is next. Until then, build it from the source and install it on your TV over Wi-Fi.</p>
+          <p>Google Play is next. Until then, download the APK from GitHub and install it on your TV.</p>
         </header>
         <div class="get__grid">
           <div class="get__step">
-            <h3>Build it</h3>
-            <p>Needs JDK 17, the Android SDK and NDK, and CMake, on macOS or Linux. The README lists the exact versions.</p>
-            <div class="code">
-              <pre><code>git clone https://github.com/RonakShishangia/tv-mirror.git
-cd tv-mirror
-scripts/fetch-sources.sh
-scripts/build-openssl.sh
-./gradlew assembleRelease</code></pre>
-              <button class="code__copy" type="button">Copy</button>
-            </div>
+            <h3>Download it</h3>
+            <p>On the <a href="https://github.com/RonakShishangia/tv-mirror/releases/latest">latest release</a>, pick the file for your TV: <strong>armeabi-v7a</strong> for most TVs and Fire TV sticks, <strong>arm64-v8a</strong> for newer ones, <strong>universal</strong> if you're not sure. Or <a href="https://github.com/RonakShishangia/tv-mirror#build-from-source">build it from source</a>.</p>
           </div>
           <div class="get__step">
             <h3>Install it on the TV</h3>
-            <p>Turn on USB debugging on the TV, use its IP address from Settings → Network, and turn debugging off again afterwards.</p>
+            <p>Turn on USB debugging on the TV, use its IP address from Settings → Network, and turn debugging off again afterwards. On a Fire TV you can use the Downloader app instead.</p>
             <div class="code">
-              <pre><code>TV_HOST=192.168.1.20 scripts/install.sh</code></pre>
+              <pre><code>TV_HOST=192.168.1.20 scripts/install.sh TV-Mirror-0.2-armeabi-v7a.apk</code></pre>
               <button class="code__copy" type="button">Copy</button>
             </div>
             <p>Then open TV Mirror once from the TV's apps.</p>
@@ -380,13 +385,15 @@ scripts/build-openssl.sh
         <div class="faq__list">
           <details>
             <summary>Is this AirPlay?</summary>
-            <p>TV Mirror receives the screen mirroring that iPhone, iPad and Mac send with AirPlay, using UxPlay's
-              open-source implementation. It isn't made or certified by Apple, and it doesn't do AirPlay sound or
-              video casting, only screen mirroring.</p>
+            <p>TV Mirror receives what iPhone, iPad and Mac send with AirPlay: screen mirroring, music, and video
+              links from the YouTube app, using UxPlay's open-source implementation. It isn't made or certified by
+              Apple, and it can't join multi-room AirPlay 2 speaker groups.</p>
           </details>
           <details>
             <summary>Does it need the internet?</summary>
-            <p>No. The picture and sound go straight from your device to the TV over your Wi-Fi.</p>
+            <p>Not for mirroring or music: the picture and sound go straight from your device to the TV over your
+              Wi-Fi. A YouTube video you send is streamed by the TV from YouTube, so that needs the internet. Turn
+              <strong>Video links</strong> off if you'd rather the TV never goes online.</p>
           </details>
           <details>
             <summary>Why does it ask for "Display over other apps"?</summary>
@@ -413,9 +420,22 @@ scripts/build-openssl.sh
           </details>
           <details>
             <summary>Which TVs does it work on?</summary>
-            <p>Android TV and Google TV with Android 8.0 or newer, on ARM chips, which covers most of them. It has
-              been tested on a Hisense A4 and on Google TV's Android 14 emulator. If you try it on another TV,
-              please share how it went in a GitHub issue.</p>
+            <p>Android TV, Google TV and Fire TV with Android 7.1 or newer, on ARM or Intel chips, which covers
+              nearly all of them; it also runs on Android phones and tablets. It has been tested on a Hisense A4 and
+              on Google TV's Android 14 emulator. If you try it on another TV, please share how it went in a GitHub
+              issue.</p>
+          </details>
+          <details>
+            <summary>Can the TV remote control my music?</summary>
+            <p>Yes. While music plays, <strong>OK</strong> plays or pauses, <strong>right</strong> skips to the next
+              track and <strong>left</strong> goes back, on your iPhone or Mac. Home leaves the music playing; Back
+              stops it.</p>
+          </details>
+          <details>
+            <summary>Why does YouTube work but not other video apps?</summary>
+            <p>When you tap AirPlay in the YouTube app, it sends the TV a link and the TV streams the video itself.
+              Other apps send links TV Mirror can't play yet, or protected video. For those, use Screen Mirroring,
+              or the TV's own app.</p>
           </details>
           <details>
             <summary>Is it really free?</summary>
@@ -430,7 +450,7 @@ scripts/build-openssl.sh
     <div class="wrap foot__grid">
       <div>
         <a class="brand" href="#top"><img src="assets/img/icon.svg" alt="" width="28" height="28"><span>TV Mirror</span></a>
-        <p>Made by Ronak Shishangia. Built on <a href="https://github.com/FDH2/UxPlay">UxPlay</a>.</p>
+        <p>Made by Ronak Shishangia. Built on <a href="https://github.com/FDH2/UxPlay">UxPlay</a> and Apple's <a href="https://github.com/macosforge/alac">ALAC</a> decoder.</p>
       </div>
       <ul class="foot__links">
         <li><a href="https://github.com/RonakShishangia/tv-mirror">Source code</a></li>
@@ -440,8 +460,9 @@ scripts/build-openssl.sh
         <li><a href="https://github.com/RonakShishangia/tv-mirror/security">Report a security problem</a></li>
       </ul>
       <p class="foot__legal">
-        Apple, AirPlay, iPhone, iPad and Mac are trademarks of Apple Inc. Android, Android TV and Google TV are
-        trademarks of Google LLC. TV Mirror is an independent project and is not affiliated with either company.
+        Apple, AirPlay, iPhone, iPad and Mac are trademarks of Apple Inc. Android, Android TV, Google TV and YouTube
+        are trademarks of Google LLC. Fire TV is a trademark of Amazon.com, Inc. TV Mirror is an independent project
+        and is not affiliated with any of these companies.
         Lake photo by Ales Krivec (CC0). This site sets no cookies and uses no analytics.
       </p>
     </div>

@@ -3,8 +3,11 @@
  *
  * Native code only runs the AirPlay protocol: the device announcement (UxPlay's built-in mDNS), pairing,
  * FairPlay, and receiving and decrypting the streams. Decrypted H.264 video and AAC audio are handed to Java
- * (NativeBridge), which decodes them with Android's MediaCodec. This replaces UxPlay's GStreamer renderers
- * and its GLib main loop (uxplay.cpp), whose start-up order and reset handling this file follows.
+ * (NativeBridge), which decodes them with Android's MediaCodec. Apple Lossless (music-only AirPlay) has no
+ * Android decoder, so it is decoded here (alac_glue.cpp) and handed over as PCM. Video links (the YouTube app's
+ * "AirPlay video", UxPlay's HLS mode) are played by Android's media player from UxPlay's local playlist server.
+ * This replaces UxPlay's GStreamer renderers and its GLib main loop (uxplay.cpp), whose start-up order and reset
+ * handling this file follows.
  *
  * GPL-3.0, like UxPlay.
  */
@@ -35,7 +38,10 @@
 static JavaVM *g_vm;
 static jclass g_bridge;            /* local.tvmirror.NativeBridge (global ref) */
 static jmethodID m_on_video, m_on_audio, m_on_audio_format, m_on_video_size, m_on_connections,
-                 m_on_video_reset, m_on_volume, m_on_flush, m_on_client, m_on_code, m_on_pairing_paused;
+                 m_on_video_reset, m_on_volume, m_on_flush, m_on_client, m_on_code, m_on_pairing_paused,
+                 m_on_metadata, m_on_cover_art, m_on_progress, m_on_audio_ended, m_on_remote,
+                 m_on_video_play, m_on_video_scrub, m_on_video_rate, m_on_video_stop, m_video_playlist_remove,
+                 m_playback_info;
 static pthread_key_t g_env_key;
 
 static void detach_thread(void *unused) {
@@ -76,6 +82,24 @@ static volatile int missed_feedback;
 static volatile bool feedback_seen;      /* the sender has started sending heartbeats on this connection */
 static double current_volume_db = 0.0;   /* AirPlay volume, -30..0 dB, -144 = mute */
 static char host_label[64] = "TV-Mirror";
+
+/* ---- music-only AirPlay: Apple Lossless (ct 2), decoded here ------------------------------------------------ */
+#define CT_ALAC 2
+#define ALAC_MAX_SAMPLES 4096   /* per channel per packet; AirPlay senders use 352 */
+void *tvm_alac_open(uint32_t frame_length, uint32_t sample_rate);
+int tvm_alac_decode(void *decoder, const uint8_t *in, uint32_t len, int16_t *out, uint32_t max_samples);
+void tvm_alac_close(void *decoder);
+static pthread_mutex_t alac_lock = PTHREAD_MUTEX_INITIALIZER;
+static void *alac;                       /* the decoder for the current music stream, or NULL */
+static uint32_t alac_samples = 352;      /* samples per channel in each packet (spf) */
+static int16_t alac_pcm[ALAC_MAX_SAMPLES * 2];
+
+/* ---- video links (HLS) ---------------------------------------------------------------------------------------
+ * Only H.264 up to 1080p, which every Android TV's media player can decode: UxPlay drops the other variants from
+ * the playlist (its "custom profile", see uxplay -custom). */
+static volatile bool video_links;
+static const char *const HLS_PROFILE = "AVC:1080;HEVC:0;VP9:0;AV1:0";
+static char lang_system[32] = "en";
 
 /* ---- devices allowed in (when a code is required) ----------------------------------------------------------
  * With "require a code" on, a new iPhone, iPad or Mac must type the 4-digit code the TV shows once. Its pairing
@@ -195,6 +219,25 @@ static void log_callback(void *cls, int level, const char *msg) {
     __android_log_print(prio, TAG "/uxplay", "%s", msg);
 }
 
+static void call_with_bytes(jmethodID m, const void *data, int len) {
+    if (!data || len <= 0) return;
+    JNIEnv *env = env_for_thread();
+    if (!env) return;
+    jbyteArray buf = (*env)->NewByteArray(env, len);
+    if (!buf) { clear_exception(env); return; }
+    (*env)->SetByteArrayRegion(env, buf, 0, len, (const jbyte *) data);
+    (*env)->CallStaticVoidMethod(env, g_bridge, m, buf);
+    clear_exception(env);
+    (*env)->DeleteLocalRef(env, buf);
+}
+
+static void call_void(jmethodID m) {
+    JNIEnv *env = env_for_thread();
+    if (!env) return;
+    (*env)->CallStaticVoidMethod(env, g_bridge, m);
+    clear_exception(env);
+}
+
 static void notify_connections(void) {
     JNIEnv *env = env_for_thread();
     if (!env) return;
@@ -232,6 +275,12 @@ static void conn_reset(void *cls, int reason) {
 static void video_reset(void *cls, reset_type_t type) {
     (void) cls;
     LOGI("video_reset type %d", (int) type);
+    /* As uxplay.cpp video_reset(): a video link ends when another sender takes over (no hold) or its sender
+     * stops it; UxPlay's playlist server then drops it and its connections. */
+    if (video_links && raop && (type == RESET_TYPE_NOHOLD || type == RESET_TYPE_HLS_SHUTDOWN)) {
+        raop_destroy_airplay_video(raop, -1);
+        if (type == RESET_TYPE_HLS_SHUTDOWN) raop_remove_hls_connections(raop);
+    }
     JNIEnv *env = env_for_thread();
     if (!env) return;
     (*env)->CallStaticVoidMethod(env, g_bridge, m_on_video_reset, (jint) type);
@@ -268,20 +317,50 @@ static void video_process(void *cls, raop_ntp_t *ntp, video_decode_struct *data)
 static void audio_process(void *cls, raop_ntp_t *ntp, audio_decode_struct *data) {
     (void) cls; (void) ntp;
     if (!data || !data->data || data->data_len <= 0) return;
+    const void *payload = data->data;
+    int len = data->data_len;
+    bool alac_locked = false;
+    if (data->ct == CT_ALAC) {
+        /* Apple Lossless: decode to 16-bit stereo PCM here, Java plays it as it is (AudioPlayer, ct 2) */
+        pthread_mutex_lock(&alac_lock);
+        alac_locked = true;
+        int n = alac ? tvm_alac_decode(alac, (const uint8_t *) data->data, (uint32_t) data->data_len, alac_pcm,
+                                       alac_samples) : -1;
+        if (n <= 0) {
+            pthread_mutex_unlock(&alac_lock);
+            return;
+        }
+        payload = alac_pcm;
+        len = n * 2 * (int) sizeof(int16_t);
+    }
     JNIEnv *env = env_for_thread();
-    if (!env) return;
-    jbyteArray buf = (*env)->NewByteArray(env, data->data_len);
-    if (!buf) { clear_exception(env); return; }
-    (*env)->SetByteArrayRegion(env, buf, 0, data->data_len, (const jbyte *) data->data);
-    (*env)->CallStaticVoidMethod(env, g_bridge, m_on_audio, buf, (jint) data->ct, (jlong) data->ntp_time_remote);
-    clear_exception(env);
-    (*env)->DeleteLocalRef(env, buf);
+    jbyteArray buf = env ? (*env)->NewByteArray(env, len) : NULL;
+    if (buf) {
+        (*env)->SetByteArrayRegion(env, buf, 0, len, (const jbyte *) payload);
+        (*env)->CallStaticVoidMethod(env, g_bridge, m_on_audio, buf, (jint) data->ct, (jlong) data->ntp_time_remote);
+        clear_exception(env);
+        (*env)->DeleteLocalRef(env, buf);
+    } else if (env) {
+        clear_exception(env);
+    }
+    if (alac_locked) pthread_mutex_unlock(&alac_lock);
 }
 
 static void audio_get_format(void *cls, unsigned char *ct, unsigned short *spf, bool *using_screen,
                              bool *is_media, uint64_t *audio_format) {
     (void) cls; (void) audio_format;
     LOGI("audio format ct=%d spf=%d usingScreen=%d isMedia=%d", *ct, *spf, *using_screen, *is_media);
+    pthread_mutex_lock(&alac_lock);
+    if (alac) {
+        tvm_alac_close(alac);
+        alac = NULL;
+    }
+    if (*ct == CT_ALAC) {
+        alac_samples = *spf > 0 && *spf <= ALAC_MAX_SAMPLES ? *spf : 352;
+        alac = tvm_alac_open(alac_samples, 44100);
+        if (!alac) LOGE("could not start the Apple Lossless decoder");
+    }
+    pthread_mutex_unlock(&alac_lock);
     JNIEnv *env = env_for_thread();
     if (!env) return;
     (*env)->CallStaticVoidMethod(env, g_bridge, m_on_audio_format, (jint) *ct, (jint) *spf,
@@ -393,21 +472,114 @@ static bool check_register(void *cls, const char *pk) {
     return found;
 }
 
+/* ---- music: track details, cover art, progress, and the sender's remote-control address ---------------------- */
+
+/* DMAP listing item (title, artist, album...): parsed in Java (Dmap.java). */
+static void audio_set_metadata(void *cls, const void *b, int l) { (void) cls; call_with_bytes(m_on_metadata, b, l); }
+
+/* JPEG or PNG */
+static void audio_set_coverart(void *cls, const void *b, int l) { (void) cls; call_with_bytes(m_on_cover_art, b, l); }
+
+/* The sender stopped sending music (TEARDOWN of the audio stream). */
+static void audio_stop_coverart_rendering(void *cls) { (void) cls; call_void(m_on_audio_ended); }
+
+/* RTP timestamps (44.1 kHz) of the track's start, the current position and the end. */
+static void audio_set_progress(void *cls, uint32_t *s, uint32_t *c, uint32_t *e) {
+    (void) cls;
+    JNIEnv *env = env_for_thread();
+    if (!env) return;
+    (*env)->CallStaticVoidMethod(env, g_bridge, m_on_progress, (jlong) *s, (jlong) *c, (jlong) *e);
+    clear_exception(env);
+}
+
+/* DACP: where the TV remote's play/pause, next and previous go back to the sender (DacpClient.java). */
+static void remote_control(const char *dacp_id, const char *active_remote) {
+    if (!dacp_id || !active_remote) return;
+    JNIEnv *env = env_for_thread();
+    if (!env) return;
+    jstring jid = (*env)->NewStringUTF(env, dacp_id);
+    jstring jar = (*env)->NewStringUTF(env, active_remote);
+    if (jid && jar) (*env)->CallStaticVoidMethod(env, g_bridge, m_on_remote, jid, jar);
+    clear_exception(env);
+    if (jid) (*env)->DeleteLocalRef(env, jid);
+    if (jar) (*env)->DeleteLocalRef(env, jar);
+}
+static void audio_remote_control_id(void *cls, const char *d, const char *a) { (void) cls; remote_control(d, a); }
+static void export_dacp(void *cls, const char *a, const char *d) { (void) cls; remote_control(d, a); }
+
+/* ---- video links: the sender tells the TV what to play, Android's media player plays it -------------------- */
+
+static void get_custom_profile(void *cls, const char **profile) { (void) cls; *profile = HLS_PROFILE; }
+
+static void on_video_play(void *cls, const char *location, const float start) {
+    (void) cls;
+    LOGI("video link: play from %.1f s", start);
+    JNIEnv *env = env_for_thread();
+    if (!env || !location) return;
+    jstring jloc = (*env)->NewStringUTF(env, location);
+    if (jloc) (*env)->CallStaticVoidMethod(env, g_bridge, m_on_video_play, jloc, (jfloat) start);
+    clear_exception(env);
+    if (jloc) (*env)->DeleteLocalRef(env, jloc);
+}
+
+static void on_video_scrub(void *cls, const float position) {
+    (void) cls;
+    JNIEnv *env = env_for_thread();
+    if (!env) return;
+    (*env)->CallStaticVoidMethod(env, g_bridge, m_on_video_scrub, (jfloat) position);
+    clear_exception(env);
+}
+
+static void on_video_rate(void *cls, const float rate) {
+    (void) cls;
+    JNIEnv *env = env_for_thread();
+    if (!env) return;
+    (*env)->CallStaticVoidMethod(env, g_bridge, m_on_video_rate, (jfloat) rate);
+    clear_exception(env);
+}
+
+static void on_video_stop(void *cls) { (void) cls; call_void(m_on_video_stop); }
+
+/* The sender replaces the video: pause, and say where it was. */
+static float on_video_playlist_remove(void *cls) {
+    (void) cls;
+    JNIEnv *env = env_for_thread();
+    if (!env) return 0.0f;
+    jfloat position = (*env)->CallStaticFloatMethod(env, g_bridge, m_video_playlist_remove);
+    clear_exception(env);
+    return position;
+}
+
+/* Asked about once a second while a video link plays: the sender's progress bar follows these numbers.
+ * Java answers {duration, position, rate, seekable start, seekable length, still playing (1/0)}. */
+static void on_video_acquire_playback_info(void *cls, playback_info_t *info) {
+    (void) cls;
+    info->ready_to_play = true;
+    info->playback_likely_to_keep_up = true;
+    JNIEnv *env = env_for_thread();
+    if (!env) return;
+    jfloatArray arr = (jfloatArray) (*env)->CallStaticObjectMethod(env, g_bridge, m_playback_info);
+    clear_exception(env);
+    if (!arr) return;
+    jfloat v[6] = {0};
+    if ((*env)->GetArrayLength(env, arr) >= 6) (*env)->GetFloatArrayRegion(env, arr, 0, 6, v);
+    (*env)->DeleteLocalRef(env, arr);
+    info->duration = v[0];
+    info->position = v[1];
+    info->rate = v[2];
+    info->seek_start = v[3];
+    info->seek_duration = v[4];
+    info->playback_buffer_empty = v[5] == 0.0f;
+    if (v[5] == 0.0f) {
+        /* finished: uxplay.cpp reports -1 so the sender ends its session */
+        info->position = -1.0;
+        info->duration = -1.0;
+    }
+}
+
 /* Callbacks this app has no use for: kept as no-ops so the library never calls a NULL pointer. */
 static void video_pause(void *cls) { (void) cls; }
 static void video_resume(void *cls) { (void) cls; }
-static void export_dacp(void *cls, const char *a, const char *d) { (void) cls; (void) a; (void) d; }
-static void audio_set_metadata(void *cls, const void *b, int l) { (void) cls; (void) b; (void) l; }
-static void audio_set_coverart(void *cls, const void *b, int l) { (void) cls; (void) b; (void) l; }
-static void audio_stop_coverart_rendering(void *cls) { (void) cls; }
-static void audio_set_progress(void *cls, uint32_t *s, uint32_t *c, uint32_t *e) { (void) cls; (void) s; (void) c; (void) e; }
-static void get_custom_profile(void *cls, const char **profile) { (void) cls; *profile = NULL; }
-static void on_video_play(void *cls, const char *l, const float p) { (void) cls; (void) l; (void) p; }
-static void on_video_scrub(void *cls, const float p) { (void) cls; (void) p; }
-static void on_video_rate(void *cls, const float r) { (void) cls; (void) r; }
-static void on_video_stop(void *cls) { (void) cls; }
-static float on_video_playlist_remove(void *cls) { (void) cls; return 0.0f; }
-static void on_video_acquire_playback_info(void *cls, playback_info_t *p) { (void) cls; (void) p; }
 
 /* ---- control thread: what uxplay.cpp's GLib main loop did ------------------------------------------------- */
 
@@ -451,8 +623,8 @@ static void *control_loop(void *arg) {
 /* ---- start / stop ----------------------------------------------------------------------------------------- */
 
 static void set_features(dnssd_t *d) {
-    /* uxplay.cpp start_dnssd(), with HLS video off and H.265 off. Bit 27 (legacy pairing) is what makes Apple
-     * devices ask for the on-screen code, so it's on only when a code is required. */
+    /* uxplay.cpp start_dnssd(), with H.265 off. Bit 27 (legacy pairing) is what makes Apple devices ask for the
+     * on-screen code, so it's on only when a code is required. Bits 0 and 4 offer video links (HLS). */
     static const signed char bits[32] = {
         0, 1, 1, 0,   0, 1, 1, 1,   0, 1, 1, 1,   1, 1, 1, 1,
         1, 1, 1, 1,   1, 1, 1, 0,   0, 1, 0, 0,   1, 0, 1, 0 };
@@ -461,6 +633,8 @@ static void set_features(dnssd_t *d) {
     }
     dnssd_set_airplay_features(d, 27, require_code ? 1 : 0);
     dnssd_set_airplay_features(d, 42, 0);   /* no H.265 */
+    dnssd_set_airplay_features(d, 0, video_links ? 1 : 0);
+    dnssd_set_airplay_features(d, 4, video_links ? 1 : 0);
 }
 
 static int parse_mac(const char *mac, char out[6]) {
@@ -479,6 +653,12 @@ static void stop_locked(void) {
         raop_destroy(raop);
         raop = NULL;
     }
+    pthread_mutex_lock(&alac_lock);
+    if (alac) {
+        tvm_alac_close(alac);
+        alac = NULL;
+    }
+    pthread_mutex_unlock(&alac_lock);
     if (dnssd) {
         dnssd_destroy(dnssd);
         dnssd = NULL;
@@ -489,7 +669,8 @@ static void stop_locked(void) {
 JNIEXPORT jint JNICALL
 Java_local_tvmirror_NativeBridge_nativeStart(JNIEnv *env, jclass clazz, jstring jname, jstring jmac,
                                              jstring jkeyfile, jint width, jint height, jint max_fps,
-                                             jboolean jrequire_code, jstring jregister_file) {
+                                             jboolean jrequire_code, jstring jregister_file,
+                                             jboolean jvideo_links, jstring jlang) {
     (void) clazz;
     pthread_mutex_lock(&state_lock);
     if (raop) {
@@ -500,6 +681,7 @@ Java_local_tvmirror_NativeBridge_nativeStart(JNIEnv *env, jclass clazz, jstring 
     const char *mac = (*env)->GetStringUTFChars(env, jmac, NULL);
     const char *keyfile = (*env)->GetStringUTFChars(env, jkeyfile, NULL);
     const char *register_file = (*env)->GetStringUTFChars(env, jregister_file, NULL);
+    const char *lang = (*env)->GetStringUTFChars(env, jlang, NULL);
     int result = 0;
     char hw[6];
 
@@ -515,6 +697,8 @@ Java_local_tvmirror_NativeBridge_nativeStart(JNIEnv *env, jclass clazz, jstring 
     ntp_global_init();
 
     require_code = jrequire_code;
+    video_links = jvideo_links;
+    snprintf(lang_system, sizeof(lang_system), "%s", lang && lang[0] ? lang : "en");
     snprintf(register_path, sizeof(register_path), "%s", register_file ? register_file : "");
     if (require_code) load_known_keys();
 
@@ -548,6 +732,7 @@ Java_local_tvmirror_NativeBridge_nativeStart(JNIEnv *env, jclass clazz, jstring 
     cbs.audio_set_coverart = audio_set_coverart;
     cbs.audio_stop_coverart_rendering = audio_stop_coverart_rendering;
     cbs.audio_set_progress = audio_set_progress;
+    cbs.audio_remote_control_id = audio_remote_control_id;
     cbs.report_client_request = report_client_request;
     cbs.display_pin = display_pin;
     cbs.register_client = register_client;
@@ -586,6 +771,11 @@ Java_local_tvmirror_NativeBridge_nativeStart(JNIEnv *env, jclass clazz, jstring 
     raop_set_plist(raop, "maxFPS", max_fps);
     raop_set_plist(raop, "overscanned", 0);
     if (require_code) raop_set_plist(raop, "pin", 0);   /* 0: a new random code for each pairing */
+    if (video_links) {
+        raop_set_plist(raop, "hls", 1);
+        /* no language asked for: UxPlay then prefers the TV's own (as uxplay.cpp does with $LANGUAGE) */
+        raop_set_lang(raop, "", "", lang_system);
+    }
 
     unsigned short tcp[2] = {0, 0};
     unsigned short udp[3] = {0, 0, 0};
@@ -601,8 +791,8 @@ Java_local_tvmirror_NativeBridge_nativeStart(JNIEnv *env, jclass clazz, jstring 
         result = -5;
         goto fail;
     }
-    LOGI("AirPlay receiver \"%s\" listening on port %u, host %s.local, code for new devices: %s",
-         name, port, host_label, require_code ? "on" : "off");
+    LOGI("AirPlay receiver \"%s\" listening on port %u, host %s.local, code for new devices: %s, video links: %s, "
+         "max %d fps", name, port, host_label, require_code ? "on" : "off", video_links ? "on" : "off", max_fps);
 
     open_connections = 0;
     missed_feedback = 0;
@@ -620,6 +810,7 @@ done:
     (*env)->ReleaseStringUTFChars(env, jmac, mac);
     (*env)->ReleaseStringUTFChars(env, jkeyfile, keyfile);
     (*env)->ReleaseStringUTFChars(env, jregister_file, register_file);
+    (*env)->ReleaseStringUTFChars(env, jlang, lang);
     return result;
 }
 
@@ -671,9 +862,22 @@ JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM *vm, void *reserved) {
     m_on_client = (*env)->GetStaticMethodID(env, g_bridge, "onClient", "(Ljava/lang/String;)V");
     m_on_code = (*env)->GetStaticMethodID(env, g_bridge, "onCode", "(Ljava/lang/String;)V");
     m_on_pairing_paused = (*env)->GetStaticMethodID(env, g_bridge, "onPairingPaused", "(I)V");
+    m_on_metadata = (*env)->GetStaticMethodID(env, g_bridge, "onMetadata", "([B)V");
+    m_on_cover_art = (*env)->GetStaticMethodID(env, g_bridge, "onCoverArt", "([B)V");
+    m_on_progress = (*env)->GetStaticMethodID(env, g_bridge, "onProgress", "(JJJ)V");
+    m_on_audio_ended = (*env)->GetStaticMethodID(env, g_bridge, "onAudioEnded", "()V");
+    m_on_remote = (*env)->GetStaticMethodID(env, g_bridge, "onRemote", "(Ljava/lang/String;Ljava/lang/String;)V");
+    m_on_video_play = (*env)->GetStaticMethodID(env, g_bridge, "onVideoPlay", "(Ljava/lang/String;F)V");
+    m_on_video_scrub = (*env)->GetStaticMethodID(env, g_bridge, "onVideoScrub", "(F)V");
+    m_on_video_rate = (*env)->GetStaticMethodID(env, g_bridge, "onVideoRate", "(F)V");
+    m_on_video_stop = (*env)->GetStaticMethodID(env, g_bridge, "onVideoStop", "()V");
+    m_video_playlist_remove = (*env)->GetStaticMethodID(env, g_bridge, "videoPlaylistRemove", "()F");
+    m_playback_info = (*env)->GetStaticMethodID(env, g_bridge, "playbackInfo", "()[F");
     if (!m_on_video || !m_on_audio || !m_on_audio_format || !m_on_video_size || !m_on_connections ||
         !m_on_video_reset || !m_on_volume || !m_on_flush || !m_on_client || !m_on_code ||
-        !m_on_pairing_paused) {
+        !m_on_pairing_paused || !m_on_metadata || !m_on_cover_art || !m_on_progress || !m_on_audio_ended ||
+        !m_on_remote || !m_on_video_play || !m_on_video_scrub || !m_on_video_rate || !m_on_video_stop ||
+        !m_video_playlist_remove || !m_playback_info) {
         return JNI_ERR;
     }
     pthread_key_create(&g_env_key, detach_thread);

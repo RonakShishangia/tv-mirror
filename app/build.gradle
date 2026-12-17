@@ -11,27 +11,46 @@ if (keystoreFile.exists()) {
     keystoreFile.withInputStream { keystoreProps.load(it) }
 }
 
+// Every ABI an Android TV, Fire TV, set-top box or emulator uses. -Pabis=armeabi-v7a builds just one (faster while
+// developing). -PabiSplits (scripts/release.sh) builds one APK per ABI plus a universal one, for GitHub Releases.
+def allAbis = ['armeabi-v7a', 'arm64-v8a', 'x86', 'x86_64']
+def abis = project.hasProperty('abis') ? project.property('abis').split(',') as List : allAbis
+def abiSplits = project.hasProperty('abiSplits')
+def licensesDir = layout.buildDirectory.dir('generated/licenses')   // see copyLicenses
+
 android {
     namespace 'local.tvmirror'
     compileSdk 34
     ndkVersion '29.0.14206865'
 
     defaultConfig {
-        // The app ID people install. Google Play never lets it change after the first upload, so set the final one
-        // before that, here or with -PappId=com.example.tvmirror. The Java package (namespace) stays as it is.
-        applicationId project.findProperty('appId') ?: 'local.tvmirror'
-        minSdk 26
+        // The app ID people install: Android updates an app only from the same ID, and Google Play never lets it
+        // change. A fork publishing its own build sets its own, here or with -PappId=com.example.tvmirror. The Java
+        // package (namespace) stays as it is.
+        applicationId project.findProperty('appId') ?: 'io.github.ronakshishangia.tvmirror'
+        // Android 7.1: older Android TVs and Fire TV sticks (Fire OS 6). Keep in step with scripts/build-openssl.sh.
+        minSdk 25
         targetSdk 34
-        versionCode 1
-        versionName '0.1'
-        ndk {
-            // 32-bit ARM for older TVs (the Hisense A4), 64-bit ARM for newer ones; Google Play requires 64-bit.
-            abiFilters 'armeabi-v7a', 'arm64-v8a'
+        versionCode 2
+        versionName '0.2'
+        if (!abiSplits) {
+            ndk {
+                abiFilters(*abis)
+            }
         }
         externalNativeBuild {
             cmake {
-                arguments '-DANDROID_STL=none'
+                arguments '-DANDROID_STL=c++_static'   // only for the ALAC decoder's C++ (new/delete)
             }
+        }
+    }
+
+    splits {
+        abi {
+            enable abiSplits
+            reset()
+            include(*allAbis)
+            universalApk true
         }
     }
 
@@ -65,4 +84,31 @@ android {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
+
+    testOptions {
+        // Unit tests run on the computer, where android.util.Log and friends are stubs that return defaults.
+        unitTests.returnDefaultValues = true
+    }
+
+    sourceSets {
+        main.assets.srcDir licensesDir
+    }
+}
+
+// The licence of TV Mirror and of each project built into it travel inside the APK (assets/licenses/), as the
+// GPL and Apache licences ask of anyone handing out the compiled code.
+def tp = rootProject.file('third_party')
+def copyLicenses = tasks.register('copyLicenses', Copy) {
+    into licensesDir.map { it.dir('licenses') }
+    from(rootProject.file('LICENSE')) { rename { 'TV-Mirror-GPL-3.0.txt' } }
+    from(rootProject.file('THIRD-PARTY-NOTICES.md'))
+    from("$tp/uxplay/LICENSE") { rename { 'UxPlay-GPL-3.0.txt' } }
+    from("$tp/openssl-3.5.10/LICENSE.txt") { rename { 'OpenSSL-Apache-2.0.txt' } }
+    from("$tp/libplist-2.8.1/COPYING.LESSER") { rename { 'libplist-LGPL-2.1.txt' } }
+    from("$tp/alac/LICENSE") { rename { 'ALAC-Apache-2.0.txt' } }
+}
+tasks.named('preBuild') { dependsOn copyLicenses }
+
+dependencies {
+    testImplementation 'junit:junit:4.13.2'
 }

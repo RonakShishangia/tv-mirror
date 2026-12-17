@@ -17,7 +17,7 @@ import java.util.concurrent.TimeUnit;
  */
 final class VideoDecoder implements Runnable {
     private static final String TAG = "TVMirror/video";
-    private static final int MAX_QUEUED = 120;   // about 4 s at 30 fps: beyond that, drop and wait for a key frame
+    private static final int MAX_QUEUED = 120;   // 2 to 4 s of video: beyond that, drop and wait for a key frame
 
     interface SizeListener {
         void onVideoSize(int width, int height);
@@ -173,7 +173,7 @@ final class VideoDecoder implements Runnable {
             format.setByteBuffer("csd-0", ByteBuffer.wrap(withStartCode(sps)));
             format.setByteBuffer("csd-1", ByteBuffer.wrap(withStartCode(pps)));
             format.setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, 2 * 1024 * 1024);
-            format.setInteger(MediaFormat.KEY_FRAME_RATE, MirrorService.MAX_FPS);
+            format.setInteger(MediaFormat.KEY_FRAME_RATE, 60);   // a hint: senders send up to the TV's setting
             codec = MediaCodec.createDecoderByType(MediaFormat.MIMETYPE_VIDEO_AVC);
             codec.configure(format, surface, null, 0);
             codec.start();

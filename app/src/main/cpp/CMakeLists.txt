@@ -1,12 +1,14 @@
-# TV Mirror native code: UxPlay's AirPlay library (lib/ only, no GStreamer renderers), libplist, and the JNI bridge.
+# TV Mirror native code: UxPlay's AirPlay library (lib/ only, no GStreamer renderers), libplist, Apple's ALAC
+# decoder (music-only AirPlay), and the JNI bridge.
 # OpenSSL's libcrypto is prebuilt by scripts/build-openssl.sh. Sources come from scripts/fetch-sources.sh.
 cmake_minimum_required(VERSION 3.22)
-project(tvmirror C)
+project(tvmirror C CXX)
 
 set(TP ${CMAKE_CURRENT_SOURCE_DIR}/../../../../third_party)
 set(UX ${TP}/uxplay/lib)
 set(PL ${TP}/libplist-2.8.1)
 set(PREFIX ${TP}/prefix/${ANDROID_ABI})
+set(ALAC ${TP}/alac/codec)
 
 if(NOT EXISTS ${PREFIX}/lib/libcrypto.a)
   message(FATAL_ERROR "Missing ${PREFIX}/lib/libcrypto.a: run scripts/fetch-sources.sh and scripts/build-openssl.sh")
@@ -44,6 +46,15 @@ target_compile_definitions(airplay PRIVATE
 set_source_files_properties(${UX}/mdnsd/dnssd_mdnsd.c PROPERTIES COMPILE_DEFINITIONS "gethostname=tvmirror_gethostname")
 target_link_libraries(airplay PUBLIC plist crypto_static)
 
+# Apple's Apple Lossless decoder (decoder half only). Every Android ABI is little-endian; the library's own check
+# only knows x86.
+add_library(alac STATIC ${ALAC}/ALACDecoder.cpp ${ALAC}/ALACBitUtilities.c ${ALAC}/EndianPortable.c
+  ${ALAC}/ag_dec.c ${ALAC}/dp_dec.c ${ALAC}/matrix_dec.c)
+target_include_directories(alac PUBLIC ${ALAC})
+target_compile_definitions(alac PRIVATE TARGET_RT_LITTLE_ENDIAN=1)
+target_compile_options(alac PRIVATE -Wno-everything)
+set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -fno-exceptions -fno-rtti")
+
 # The JNI bridge
-add_library(tvmirror SHARED tvmirror_jni.c)
-target_link_libraries(tvmirror airplay log)
+add_library(tvmirror SHARED tvmirror_jni.c alac_glue.cpp)
+target_link_libraries(tvmirror airplay alac log)

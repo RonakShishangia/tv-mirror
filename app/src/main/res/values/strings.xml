@@ -2,8 +2,8 @@
 <resources>
     <string name="app_name">TV Mirror</string>
     <string name="channel_name">Screen mirroring receiver</string>
-    <string name="notification_text">Ready for screen mirroring</string>
-    <string name="status_ready">TV Mirror is ready.\n\nOn an iPhone or iPad: Control Center → Screen Mirroring → %1$s\nOn a Mac: Control Center → Screen Mirroring → %1$s</string>
+    <string name="notification_text">Ready for screen mirroring, music and videos</string>
+    <string name="status_ready">TV Mirror is ready.\n\nMirror an iPhone, iPad or Mac: Control Center → Screen Mirroring → %1$s\nPlay music or a YouTube video: tap AirPlay in the app → %1$s</string>
     <string name="status_background">You don\'t need to open this app: it stays ready in the background.</string>
     <string name="status_open_first">On this TV, open TV Mirror before you start mirroring, or let it open by itself (button below).</string>
     <string name="status_open_first_no_setting">This TV doesn\'t let apps open by themselves: open TV Mirror before you start mirroring.</string>
@@ -12,8 +12,12 @@
     <string name="button_code_off">New devices need a code: Off</string>
     <string name="button_forget">Forget allowed devices</string>
     <string name="button_open_by_itself">Let mirroring open by itself</string>
+    <string name="button_smooth_on">Smooth motion (60 fps): On</string>
+    <string name="button_smooth_off">Smooth motion (60 fps): Off</string>
+    <string name="button_links_on">Video links (YouTube): On</string>
+    <string name="button_links_off">Video links (YouTube): Off</string>
     <string name="devices_forgotten">Done: every device will be asked for a code again.</string>
-    <string name="toast_open_app">Screen mirroring is waiting: open TV Mirror to see it.</string>
+    <string name="toast_open_app">TV Mirror is waiting: open it to see what\'s playing.</string>
     <string name="toast_code">TV Mirror code for the new device: %1$s</string>
     <string name="toast_pairing_paused">TV Mirror: too many codes went unused, so new devices can\'t pair for now. Open TV Mirror to allow them.</string>
     <plurals name="status_paused">
@@ -22,7 +26,14 @@
     </plurals>
     <string name="button_allow_pairing">Allow new devices now</string>
     <string name="status_connecting">Connecting%1$s…</string>
+    <string name="status_loading_video">Loading the video…</string>
+    <string name="link_paused">Paused   %1$s</string>
+    <string name="toast_link_failed">This video can\'t play on this TV. Try Screen Mirroring instead.</string>
+    <string name="music_untitled">Playing music</string>
+    <string name="music_from">Playing from %1$s</string>
+    <string name="music_hint">OK plays or pauses. Left and right skip tracks.</string>
+    <string name="toast_no_remote">The TV remote can\'t control this music: use your iPhone, iPad or Mac.</string>
     <!-- %1$s: version name. UxPlay's notice stays: its licence (GPL-3.0) asks for it on screen. -->
-    <string name="credit">TV Mirror %1$s · Made by Ronak Shishangia\nBuilt on UxPlay (GPL-3.0) · free software, no warranty</string>
+    <string name="credit">TV Mirror %1$s · Made by Ronak Shishangia\nBuilt on UxPlay (GPL-3.0) and Apple\'s ALAC decoder (Apache-2.0) · free software, no warranty</string>
     <string name="status_failed">The receiver could not start (code %1$d). It retries every 30 seconds.</string>
 </resources>

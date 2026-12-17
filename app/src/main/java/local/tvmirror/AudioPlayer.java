@@ -12,14 +12,16 @@ import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 
 /**
- * Plays AirPlay sound: decodes AAC with Android's MediaCodec and writes the PCM to an AudioTrack.
- * Screen mirroring sends AAC-ELD (ct 8); some senders use AAC-LC (ct 4). Apple Lossless (ct 2, audio-only
- * AirPlay) has no decoder on Android 9 and is not handled in this version.
+ * Plays AirPlay sound through an AudioTrack. Screen mirroring sends AAC-ELD (ct 8), some senders AAC-LC (ct 4):
+ * those are decoded with Android's MediaCodec. Music-only AirPlay sends Apple Lossless (ct 2), which Android can't
+ * decode: tvmirror_jni.c decodes it with Apple's decoder and hands over 16-bit stereo PCM, written as it is.
  */
 final class AudioPlayer implements Runnable {
     private static final String TAG = "TVMirror/audio";
     private static final int RATE = 44100;
+    static final int CT_PCM_FROM_ALAC = 2;
     private static final int MAX_QUEUED = 40;   // about 0.4 s of AAC-ELD: beyond that, drop to keep the delay low
+    private static final int MAX_QUEUED_MUSIC = 150;   // about 1.2 s of 352-sample packets: music isn't lip-synced
 
     private final int ct;
     private final LinkedBlockingQueue<byte[]> queue = new LinkedBlockingQueue<>();
@@ -32,7 +34,11 @@ final class AudioPlayer implements Runnable {
     private AudioTrack track;
 
     static boolean supports(int ct) {
-        return ct == 4 || ct == 8;
+        return ct == CT_PCM_FROM_ALAC || ct == 4 || ct == 8;
+    }
+
+    private boolean isPcm() {
+        return ct == CT_PCM_FROM_ALAC;
     }
 
     AudioPlayer(int ct) {
@@ -43,7 +49,7 @@ final class AudioPlayer implements Runnable {
     }
 
     void queue(byte[] packet) {
-        if (queue.size() >= MAX_QUEUED) {
+        if (queue.size() >= (isPcm() ? MAX_QUEUED_MUSIC : MAX_QUEUED)) {
             queue.poll();   // drop the oldest: the delay stays bounded
         }
         queue.offer(packet);
@@ -84,13 +90,16 @@ final class AudioPlayer implements Runnable {
                 byte[] packet = queue.poll(20, TimeUnit.MILLISECONDS);
                 if (flushRequested) {
                     flushRequested = false;
-                    codec.flush();
+                    if (codec != null) codec.flush();
                     track.pause();
                     track.flush();
                     track.play();
                 }
-                if (packet != null) feed(packet);
-                drain(info);
+                if (packet != null) {
+                    if (isPcm()) track.write(packet, 0, packet.length, AudioTrack.WRITE_BLOCKING);
+                    else feed(packet);
+                }
+                if (codec != null) drain(info);
             }
         } catch (InterruptedException ignored) {
             // released
@@ -102,6 +111,29 @@ final class AudioPlayer implements Runnable {
     }
 
     private void start() throws Exception {
+        if (!isPcm()) startDecoder();
+        int min = AudioTrack.getMinBufferSize(RATE, AudioFormat.CHANNEL_OUT_STEREO, AudioFormat.ENCODING_PCM_16BIT);
+        track = new AudioTrack.Builder()
+                .setAudioAttributes(new AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_MEDIA)
+                        .setContentType(isPcm() ? AudioAttributes.CONTENT_TYPE_MUSIC
+                                : AudioAttributes.CONTENT_TYPE_MOVIE)
+                        .build())
+                .setAudioFormat(new AudioFormat.Builder()
+                        .setSampleRate(RATE)
+                        .setChannelMask(AudioFormat.CHANNEL_OUT_STEREO)
+                        .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                        .build())
+                .setBufferSizeInBytes(Math.max(min * (isPcm() ? 4 : 2), 8192))
+                .setTransferMode(AudioTrack.MODE_STREAM)
+                .build();
+        track.setVolume(gain);
+        track.play();
+        Log.i(TAG, "audio started: " + (isPcm() ? "Apple Lossless" : ct == 8 ? "AAC-ELD" : "AAC-LC")
+                + (codec != null ? " via " + codec.getName() : ""));
+    }
+
+    private void startDecoder() throws Exception {
         MediaFormat format = MediaFormat.createAudioFormat(MediaFormat.MIMETYPE_AUDIO_AAC, RATE, 2);
         // AudioSpecificConfig, as UxPlay's GStreamer caps give it: AAC-ELD 44.1 kHz stereo 480 samples, or AAC-LC.
         byte[] asc = ct == 8 ? new byte[] {(byte) 0xf8, (byte) 0xe8, 0x50, 0x00} : new byte[] {0x12, 0x10};
@@ -110,24 +142,6 @@ final class AudioPlayer implements Runnable {
         codec = MediaCodec.createDecoderByType(MediaFormat.MIMETYPE_AUDIO_AAC);
         codec.configure(format, null, null, 0);
         codec.start();
-
-        int min = AudioTrack.getMinBufferSize(RATE, AudioFormat.CHANNEL_OUT_STEREO, AudioFormat.ENCODING_PCM_16BIT);
-        track = new AudioTrack.Builder()
-                .setAudioAttributes(new AudioAttributes.Builder()
-                        .setUsage(AudioAttributes.USAGE_MEDIA)
-                        .setContentType(AudioAttributes.CONTENT_TYPE_MOVIE)
-                        .build())
-                .setAudioFormat(new AudioFormat.Builder()
-                        .setSampleRate(RATE)
-                        .setChannelMask(AudioFormat.CHANNEL_OUT_STEREO)
-                        .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
-                        .build())
-                .setBufferSizeInBytes(Math.max(min * 2, 8192))
-                .setTransferMode(AudioTrack.MODE_STREAM)
-                .build();
-        track.setVolume(gain);
-        track.play();
-        Log.i(TAG, "audio started: " + (ct == 8 ? "AAC-ELD" : "AAC-LC") + " via " + codec.getName());
     }
 
     private void feed(byte[] packet) {

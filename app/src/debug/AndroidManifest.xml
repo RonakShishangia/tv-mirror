@@ -7,6 +7,9 @@
             android:exported="true">
             <intent-filter>
                 <action android:name="local.tvmirror.debug.SHOW_CODE" />
+                <action android:name="local.tvmirror.debug.MUSIC" />
+                <action android:name="local.tvmirror.debug.LINK" />
+                <action android:name="local.tvmirror.debug.END" />
             </intent-filter>
         </receiver>
     </application>

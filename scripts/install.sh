@@ -17,6 +17,10 @@ APP_ID=${APP_ID:-$(sed -n "s/.*applicationId project.findProperty('appId') ?: '\
 
 "$ADB" connect "$TV_HOST:5555"
 "$ADB" -s "$TV_HOST:5555" wait-for-device
+# TV Mirror 0.1 used the app ID local.tvmirror. Two receivers would both appear on the iPhone: remove the old one.
+if [ "$APP_ID" != local.tvmirror ] && "$ADB" -s "$TV_HOST:5555" shell pm path local.tvmirror >/dev/null 2>&1; then
+  "$ADB" -s "$TV_HOST:5555" uninstall local.tvmirror >/dev/null && echo "removed TV Mirror 0.1 (local.tvmirror)"
+fi
 "$ADB" -s "$TV_HOST:5555" install -r "$APK"
 # The receiver normally starts at boot. Start it now through the app's own boot receiver.
 "$ADB" -s "$TV_HOST:5555" shell am broadcast -a local.tvmirror.START -n "$APP_ID/local.tvmirror.BootReceiver" >/dev/null
