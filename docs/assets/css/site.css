@@ -131,6 +131,31 @@ p { margin: 0; }
 .ph.is-on { opacity: 1; }
 .ph--fill { width: 100%; height: 100%; object-fit: cover; }
 
+/* The Mac: a lid with a notch, on a base a little wider than the lid. */
+.mac { position: absolute; }
+.mac__lid {
+  position: relative; width: 86%; margin: 0 auto; aspect-ratio: 16 / 10.4;
+  border-radius: 5% 5% 1.5% 1.5% / 7.7% 7.7% 2.3% 2.3%;
+  background: linear-gradient(150deg, #2a3350, #090c15 55%);
+  box-shadow: inset 0 0 0 1.5px #3b4769, 0 30px 60px -18px rgba(0, 0, 0, 0.9);
+}
+.mac__screen { position: absolute; inset: 3.2% 2.4% 4.8%; overflow: hidden; border-radius: 2.4% / 3.7%; background: #000; }
+.mac__screen img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.mac__screen::after {
+  content: ""; position: absolute; top: 0; left: 50%; width: 10%; height: 4.5%;
+  transform: translateX(-50%); border-radius: 0 0 0.3rem 0.3rem; background: #090c15;
+}
+.mac__base {
+  position: relative; aspect-ratio: 100 / 3.4;
+  border-radius: 0 0 12% 12% / 0 0 100% 100%;
+  background: linear-gradient(#46527a, #161c2e 70%);
+  box-shadow: 0 30px 60px -18px rgba(0, 0, 0, 0.9);
+}
+.mac__base::before {
+  content: ""; position: absolute; top: 0; left: 42%; width: 16%; height: 38%;
+  border-radius: 0 0 0.35rem 0.35rem; background: #1a2238;
+}
+
 /* Signal arcs, as in the app icon. */
 .arcs path { stroke: var(--signal); stroke-width: 5; stroke-linecap: round; }
 
@@ -143,12 +168,16 @@ p { margin: 0; }
 .hero__actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 2.25rem; }
 .hero__status { margin-top: 1.25rem; color: var(--haze); font-size: var(--t-small); }
 
-.hero__stage { position: relative; isolation: isolate; padding: 0 0 6% 10%; }
+.hero__stage { position: relative; isolation: isolate; padding: 0 6% 6% 9%; }
 .hero__tv { width: 100%; }
 .hero__glow { inset: -25% -15% -20%; }
-/* The phone sits in front of the TV's lower-left corner; the arcs leave from its top-right corner. */
-.hero__phone { width: 36%; left: 0; bottom: 0; z-index: 2; }
-.hero__arcs { position: absolute; z-index: 1; width: 13%; left: 33%; bottom: 23%; }
+/* The iPhone sits in front of the TV's lower-left corner and the Mac in front of its lower-right.
+   Each one's arcs leave from its top corner nearest the middle. */
+.hero__phone { width: 31%; left: 0; bottom: 0; z-index: 2; }
+.hero__mac { width: 35%; right: 0; bottom: 0; z-index: 2; }
+.hero__arcs { position: absolute; z-index: 1; width: 11%; }
+.hero__arcs--phone { left: 28.5%; bottom: 21%; }
+.hero__arcs--mac { right: 30%; bottom: 32.5%; transform: scaleX(-1); }
 @media (min-width: 1080px) {
   .hero__grid { grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr); }
   .hero__title { font-size: clamp(3rem, 5.4vw, 5.4rem); }
@@ -160,7 +189,8 @@ p { margin: 0; }
 
 /* ---------- How it works ---------- */
 
-.story { padding-block: var(--section); border-top: 1px solid var(--line); }
+/* clip, not hidden: the glow must not widen the page on phones, and the stage must stay sticky. */
+.story { padding-block: var(--section); border-top: 1px solid var(--line); overflow-x: clip; }
 .story__grid { display: grid; grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.3fr); gap: clamp(2rem, 6vw, 5.5rem); }
 .story__stage { grid-column: 2; grid-row: 1; position: sticky; top: 6rem; height: calc(100vh - 8rem); max-height: 46rem; display: flex; align-items: center; }
 .story__set { position: relative; width: 100%; isolation: isolate; padding-right: 14%; padding-bottom: 9%; }

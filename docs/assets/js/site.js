@@ -1,7 +1,7 @@
 /*
  * TV Mirror site motion (GSAP 3.15: ScrollTrigger, SplitText, DrawSVG).
  * The page is complete without this file. It adds three things:
- *   1. the intro: the headline rises, the TV switches on, the phone's signal reaches it;
+ *   1. the intro: the headline rises, the TV switches on, the iPhone's and the Mac's signals reach it;
  *   2. "How it works": the TV and phone follow the step you're reading;
  *   3. the spec sheet's measured numbers count up once.
  * With "reduce motion" on, the steps still switch, instantly, and nothing moves.
@@ -44,6 +44,7 @@
     gsap.set('.hero .tv__flash', { opacity: 1 });
     gsap.set('.hero__glow', { opacity: 0 });
     gsap.set('.hero__phone', { autoAlpha: 0, x: -48, y: 36, rotation: -8 });
+    gsap.set('.hero__mac', { autoAlpha: 0, x: 48, y: 36, rotation: 6 });
     gsap.set('.hero__arcs path', { drawSVG: '0%' });
     reveal();
 
@@ -55,8 +56,9 @@
       .to('.hero .tv__picture', { scaleY: 1, duration: 0.6, ease: 'expo.out' }, '>')
       .to('.hero .tv__flash', { opacity: 0, duration: 0.7, ease: 'power1.out' }, '<0.08')
       .to('.hero__glow', { opacity: 1, duration: 1.6, ease: 'power1.out' }, '<')
-      // ...and it's showing what the phone shows.
+      // ...and it's showing what the iPhone and the Mac show.
       .to('.hero__phone', { autoAlpha: 1, x: 0, y: 0, rotation: 0, duration: 1 }, '<0.15')
+      .to('.hero__mac', { autoAlpha: 1, x: 0, y: 0, rotation: 0, duration: 1 }, '<0.12')
       .to('.hero__arcs path', { drawSVG: '100%', duration: 0.55, stagger: 0.13, ease: 'power2.out' }, '<0.5');
   }
 
