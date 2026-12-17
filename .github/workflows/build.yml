@@ -16,6 +16,8 @@ concurrency:
 
 jobs:
   build:
+    # The check that pull requests to main must pass (a ruleset requires it by this name).
+    name: Test and build
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     env:
