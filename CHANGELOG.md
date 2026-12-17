@@ -25,6 +25,9 @@ First release with downloadable APKs.
 - Tests: unit tests, an Apple Lossless round trip against Apple's own encoder, and GitHub Actions running them
   with lint and a build on every push. The libplist download is now checked against a pinned SHA-256.
 - The licence texts of TV Mirror and the projects built into it are now inside the APK (`assets/licenses/`).
+- Hardened against a misbehaving sender: music packets are bounds-checked (`patches/alac-partial-frame.patch`,
+  tested with AddressSanitizer and fuzzing), oversized cover art is shrunk or ignored, and the TV only follows
+  video links to its own playlist server or to HTTPS addresses.
 
 ## 0.1 (2026-12-17)
 

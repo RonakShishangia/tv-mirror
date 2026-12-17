@@ -29,6 +29,7 @@
 
 #define TAG "TVMirror"
 #define LOGI(...) __android_log_print(ANDROID_LOG_INFO, TAG, __VA_ARGS__)
+#define LOGW(...) __android_log_print(ANDROID_LOG_WARN, TAG, __VA_ARGS__)
 #define LOGE(...) __android_log_print(ANDROID_LOG_ERROR, TAG, __VA_ARGS__)
 
 #define MISSED_FEEDBACK_LIMIT 15   /* seconds without a client heartbeat before the server resets (uxplay default) */
@@ -324,8 +325,10 @@ static void audio_process(void *cls, raop_ntp_t *ntp, audio_decode_struct *data)
         /* Apple Lossless: decode to 16-bit stereo PCM here, Java plays it as it is (AudioPlayer, ct 2) */
         pthread_mutex_lock(&alac_lock);
         alac_locked = true;
-        int n = alac ? tvm_alac_decode(alac, (const uint8_t *) data->data, (uint32_t) data->data_len, alac_pcm,
-                                       alac_samples) : -1;
+        int n = alac && data->data_len > 0
+                ? tvm_alac_decode(alac, (const uint8_t *) data->data, (uint32_t) data->data_len, alac_pcm,
+                                  ALAC_MAX_SAMPLES)
+                : -1;
         if (n <= 0) {
             pthread_mutex_unlock(&alac_lock);
             return;
@@ -511,11 +514,26 @@ static void export_dacp(void *cls, const char *a, const char *d) { (void) cls; r
 
 static void get_custom_profile(void *cls, const char **profile) { (void) cls; *profile = HLS_PROFILE; }
 
+/*
+ * Which video links the TV may fetch: UxPlay's own playlist server on this TV (the YouTube app's videos), and
+ * direct HTTPS videos (Safari's AirPlay button). Anything else, such as another port or a plain-HTTP address on
+ * the home network, is refused: a sender must not use the TV to reach other services.
+ */
+static bool video_link_allowed(const char *location) {
+    char local[40];
+    snprintf(local, sizeof(local), "http://localhost:%u/", (unsigned) raop_get_port(raop));
+    return !strncmp(location, local, strlen(local)) || !strncmp(location, "https://", 8);
+}
+
 static void on_video_play(void *cls, const char *location, const float start) {
     (void) cls;
+    if (!location || !video_link_allowed(location)) {
+        LOGW("video link refused: not this TV's playlist or an HTTPS address");
+        return;
+    }
     LOGI("video link: play from %.1f s", start);
     JNIEnv *env = env_for_thread();
-    if (!env || !location) return;
+    if (!env) return;
     jstring jloc = (*env)->NewStringUTF(env, location);
     if (jloc) (*env)->CallStaticVoidMethod(env, g_bridge, m_on_video_play, jloc, (jfloat) start);
     clear_exception(env);

@@ -1,0 +1,26 @@
+TV Mirror: bound the sample count a "partial frame" header may claim. Without this, a malformed packet sets
+numSamples to any value and the decoder writes past its one-frame buffers. Applied by scripts/fetch-sources.sh.
+
+
+diff --git a/codec/ALACDecoder.cpp b/codec/ALACDecoder.cpp
+index ce3340d..ca637a8 100644
+--- a/codec/ALACDecoder.cpp
++++ b/codec/ALACDecoder.cpp
+@@ -251,6 +251,8 @@ int32_t ALACDecoder::Decode( BitBuffer * bits, uint8_t * sampleBuffer, uint32_t
+ 				{
+ 					numSamples  = BitBufferRead( bits, 16 ) << 16;
+ 					numSamples |= BitBufferRead( bits, 16 );
++					// TV Mirror: a partial frame can't be longer than a frame (the buffers hold one frame)
++					RequireAction( numSamples <= mConfig.frameLength, status = kALAC_ParamError; goto Exit; );
+ 				}
+ 
+ 				if ( escapeFlag == 0 )
+@@ -402,6 +404,8 @@ int32_t ALACDecoder::Decode( BitBuffer * bits, uint8_t * sampleBuffer, uint32_t
+ 				{
+ 					numSamples  = BitBufferRead( bits, 16 ) << 16;
+ 					numSamples |= BitBufferRead( bits, 16 );
++					// TV Mirror: a partial frame can't be longer than a frame (the buffers hold one frame)
++					RequireAction( numSamples <= mConfig.frameLength, status = kALAC_ParamError; goto Exit; );
+ 				}
+ 
+ 				if ( escapeFlag == 0 )

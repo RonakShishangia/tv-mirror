@@ -30,6 +30,8 @@ final class MirrorEngine {
     private static final int MAX_PENDING = 300;   // frames buffered while the player screen opens (about 10 s)
     private static final long LINK_WAIT_MS = 15_000;   // after mirroring hands over to a video link, or between links
     private static final int MAX_COVER_PX = 720;
+    private static final int MAX_COVER_BYTES = 8 << 20;                    // larger cover art is ignored
+    private static final long MAX_COVER_SOURCE_PIXELS = 50_000_000L;       // about 7000 x 7000
 
     // UxPlay reset_type_t
     private static final int RESET_NOHOLD = 0;
@@ -446,16 +448,37 @@ final class MirrorEngine {
         remote.setRemote(dacpId, activeRemote);
     }
 
-    private static Bitmap decodeCover(byte[] image) {
-        if (image == null || image.length == 0) return null;
+    /**
+     * The cover the sender sent, shrunk while decoding (see sampleSize). The image
+     * comes from the network: one claiming a huge size, or one that won't decode, gives no cover rather than
+     * running the app out of memory.
+     */
+    static Bitmap decodeCover(byte[] image) {
+        if (image == null || image.length == 0 || image.length > MAX_COVER_BYTES) return null;
         BitmapFactory.Options o = new BitmapFactory.Options();
         o.inJustDecodeBounds = true;
         BitmapFactory.decodeByteArray(image, 0, image.length, o);
-        int scale = 1;
-        while (o.outWidth / (scale * 2) >= MAX_COVER_PX && o.outHeight / (scale * 2) >= MAX_COVER_PX) scale *= 2;
+        int scale = sampleSize(o.outWidth, o.outHeight);
+        if (scale == 0) return null;
         o = new BitmapFactory.Options();
         o.inSampleSize = scale;
-        return BitmapFactory.decodeByteArray(image, 0, image.length, o);
+        try {
+            return BitmapFactory.decodeByteArray(image, 0, image.length, o);
+        } catch (OutOfMemoryError | IllegalArgumentException e) {
+            Log.w(TAG, "cover art not shown: " + e);
+            return null;
+        }
+    }
+
+    /**
+     * The power-of-two shrink that leaves the longer side under twice MAX_COVER_PX (sharp on the screen, at most
+     * about 8 MB decoded); 0 for no or absurd sizes.
+     */
+    static int sampleSize(int width, int height) {
+        if (width <= 0 || height <= 0 || (long) width * height > MAX_COVER_SOURCE_PIXELS) return 0;
+        int scale = 1;
+        while (Math.max(width, height) / (scale * 2) >= MAX_COVER_PX) scale *= 2;
+        return scale;
     }
 
     // ---- from the native server: video links ---------------------------------------------------------------

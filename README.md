@@ -186,7 +186,8 @@ signing key after the first upload.
 ## Development
 
 - **Tests:** `./gradlew testDebugUnitTest` (Java: track details, progress, remote commands, H.264 parsing) and
-  `scripts/test-native.sh` (Apple Lossless: Apple's encoder and TV Mirror's decoder must agree, bit for bit).
+  `scripts/test-native.sh` (Apple Lossless: Apple's encoder and TV Mirror's decoder must agree, bit for bit, and
+  hostile or fuzzed packets must never get past a buffer, checked with AddressSanitizer).
   GitHub Actions runs both, with lint and a build, on every push
   ([`.github/workflows/build.yml`](.github/workflows/build.yml)).
 - **Logs:** `adb logcat -s TVMirror TVMirror/uxplay TVMirror/video TVMirror/audio`.
@@ -199,9 +200,10 @@ signing key after the first upload.
 - **Updating UxPlay** (for example after an iOS update breaks mirroring): change the pinned commit in
   `scripts/fetch-sources.sh`, delete `third_party/uxplay`, and run the script again. It applies
   `patches/uxplay-*.patch`; if one no longer applies, update it from `git -C third_party/uxplay diff`.
-- **UxPlay changes** (`patches/`): `uxplay-pin-tries.patch` lets a pairing code take up to 3 tries instead of 1,
-  and withdraws a code nobody types after 2 minutes. A device that paired with the TV before sends a wrong guess
-  by itself first, which otherwise used up the code.
+- **Changes to UxPlay and ALAC** (`patches/`): `uxplay-pin-tries.patch` lets a pairing code take up to 3 tries
+  instead of 1, and withdraws a code nobody types after 2 minutes. A device that paired with the TV before sends a
+  wrong guess by itself first, which otherwise used up the code. `alac-partial-frame.patch` stops a malformed
+  music packet from claiming more samples than the decoder's buffers hold.
 - **The website** is in `docs/` and is served by GitHub Pages.
 
 ## Licence

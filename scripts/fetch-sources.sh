@@ -5,7 +5,8 @@
 # UxPlay   - the AirPlay protocol library (lib/), GPL-3.0, pinned to one commit, with patches/uxplay-*.patch applied.
 # OpenSSL  - crypto used by UxPlay's lib (only libcrypto is built), Apache-2.0, checked against its .sha256.
 # libplist - Apple property-list parsing used by UxPlay's lib, LGPL-2.1, checked against a pinned sha256.
-# ALAC     - Apple's Apple Lossless decoder (codec/), for music-only AirPlay, Apache-2.0, pinned to one commit.
+# ALAC     - Apple's Apple Lossless decoder (codec/), for music-only AirPlay, Apache-2.0, pinned to one commit,
+#            with patches/alac-*.patch applied.
 set -eu
 
 UXPLAY_COMMIT=90adc43ffe041434cc14a4591c9758771b1c2da1   # FDH2/UxPlay master, 2026-12-15
@@ -61,4 +62,10 @@ if [ ! -d alac/.git ]; then
 fi
 git -C alac fetch -q --depth 1 origin "$ALAC_COMMIT"
 git -C alac checkout -q --detach "$ALAC_COMMIT"
+git -C alac checkout -q -- .
+for p in ../patches/alac-*.patch; do
+  [ -e "$p" ] || continue
+  git -C alac apply "$PWD/$p"
+  echo "applied $(basename "$p")"
+done
 echo "alac at $(git -C alac rev-parse --short HEAD)"
