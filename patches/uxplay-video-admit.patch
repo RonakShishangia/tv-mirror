@@ -1,0 +1,139 @@
+TV Mirror's change to UxPlay (GPL-3.0), 2026-12-17: AirPlay video connections carry no pairing of their own, so
+any device on the network could start a video (and stop mirroring) on a receiver that asks new devices for a
+code. A video connection is now accepted only from the address SETUP let in, and the local playlist server
+only answers this device. Applied by scripts/fetch-sources.sh, after uxplay-pin-tries.patch.
+
+diff --git a/lib/raop.c b/lib/raop.c
+index d835a8c..ac54ef8 100644
+--- a/lib/raop.c
++++ b/lib/raop.c
+@@ -78,6 +78,13 @@ struct raop_s {
+      /* for temporary storage of pin during pair-pin start */
+     unsigned short pin;
+     unsigned short pin_tries;   /* guesses made at the current random pin (see RAOP_PIN_TRIES) */
++
++    /* TV Mirror: the address of the client last let in by SETUP (report_client_request), kept while any
++     * connection is open. AirPlay video connections carry no pairing of their own, so they are accepted only
++     * from this address (see video_connection_allowed). */
++    unsigned char admitted_remote[16];
++    int admitted_remotelen;
++    int open_connections;
+     time_t pin_time;            /* when the current random pin was made, CLOCK_MONOTONIC seconds */
+     bool use_pin;
+   
+@@ -190,6 +197,7 @@ conn_init(void *opaque, unsigned char *local, int locallen, unsigned char *remot
+     conn->pair_verified = false;
+     conn->registration_pending = false;
+     conn->have_active_remote = false;
++    raop->open_connections++;
+     
+     if (raop->callbacks.conn_init) {
+         raop->callbacks.conn_init(raop->callbacks.cls);
+@@ -198,6 +206,52 @@ conn_init(void *opaque, unsigned char *local, int locallen, unsigned char *remot
+     return conn;
+ }
+ 
++/* TV Mirror: true if two addresses from netutils_get_address are the same host (IPv4 may come IPv4-mapped). */
++static bool
++same_host(const unsigned char *a, int alen, const unsigned char *b, int blen) {
++    static const unsigned char mapped[12] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xff, 0xff };
++    if (alen == blen) {
++        return alen > 0 && !memcmp(a, b, alen);
++    }
++    if (alen == 16 && blen == 4) {
++        return !memcmp(a, mapped, 12) && !memcmp(a + 12, b, 4);
++    }
++    if (alen == 4 && blen == 16) {
++        return !memcmp(b, mapped, 12) && !memcmp(b + 12, a, 4);
++    }
++    return false;
++}
++
++/* TV Mirror: true for 127.0.0.0/8 and ::1 (and IPv4-mapped loopback). */
++static bool
++is_loopback(const unsigned char *a, int alen) {
++    static const unsigned char v6_loopback[16] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1 };
++    static const unsigned char mapped[12] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xff, 0xff };
++    if (alen == 4) {
++        return a[0] == 127;
++    }
++    if (alen == 16) {
++        return !memcmp(a, v6_loopback, 16) || (!memcmp(a, mapped, 12) && a[12] == 127);
++    }
++    return false;
++}
++
++/*
++ * TV Mirror: AirPlay video (X-Apple-Session-ID) connections skip pairing, so without this any device on the
++ * network could start a video, and stop a mirroring session, on a receiver that asks new devices for a code.
++ * A sender always pairs and is let in on its RAOP connection (SETUP) first, so a video connection is accepted
++ * only from the address let in. HLS connections are the receiver's own player reading the local playlist
++ * server, so they must come from this device.
++ */
++static bool
++video_connection_allowed(raop_t *raop, raop_conn_t *conn, bool hls) {
++    if (hls) {
++        return is_loopback(conn->remote, conn->remotelen);
++    }
++    return raop->admitted_remotelen > 0 &&
++           same_host(conn->remote, conn->remotelen, raop->admitted_remote, raop->admitted_remotelen);
++}
++
+ static void
+ conn_request(void *ptr, http_request_t *request, http_response_t **response) {
+     char *response_data = NULL;
+@@ -309,6 +363,15 @@ conn_request(void *ptr, http_request_t *request, http_response_t **response) {
+             httpd_set_connection_type(raop->httpd, ptr, CONNECTION_TYPE_RAOP);
+             conn->connection_type = CONNECTION_TYPE_RAOP;
+         } else if (client_session_id) {
++            if (!video_connection_allowed(raop, conn, false)) {
++                char ipaddr[40] = { '\0' };
++                utils_ipaddress_to_string(conn->remotelen, conn->remote, conn->zone_id, ipaddr, (int) (sizeof(ipaddr)));
++                logger_log(raop->logger, LOGGER_WARNING, "refusing a video connection from %s: that device"
++                           " is not connected and let in", ipaddr);
++                *response = http_response_create();
++                http_response_init(*response, protocol, 403, "Forbidden");
++                goto finish;
++            }
+             logger_log(raop->logger, LOGGER_DEBUG, "New connection %p identified as Connection type AirPlay", ptr);            
+             httpd_set_connection_type(raop->httpd, ptr, CONNECTION_TYPE_AIRPLAY);
+             conn->connection_type = CONNECTION_TYPE_AIRPLAY;
+@@ -340,6 +403,12 @@ conn_request(void *ptr, http_request_t *request, http_response_t **response) {
+                 }
+             }
+         } else if (host) {
++            if (!video_connection_allowed(raop, conn, true)) {
++                logger_log(raop->logger, LOGGER_WARNING, "refusing a playlist request from another device");
++                *response = http_response_create();
++                http_response_init(*response, protocol, 403, "Forbidden");
++                goto finish;
++            }
+             logger_log(raop->logger, LOGGER_DEBUG, "New connection %p identified as Connection type HLS", ptr);            
+             httpd_set_connection_type(raop->httpd, ptr, CONNECTION_TYPE_HLS);
+             conn->connection_type = CONNECTION_TYPE_HLS;
+@@ -566,6 +635,9 @@ conn_destroy(void *ptr) {
+     raop_conn_t *conn = ptr;
+     raop_t *raop = conn->raop;
+     logger_log(raop->logger, LOGGER_DEBUG, "Destroying connection");
++    if (raop->open_connections > 0 && --raop->open_connections == 0) {
++        raop->admitted_remotelen = 0;    /* the session is over: the next one is let in again by SETUP */
++    }
+ 
+     if (raop->callbacks.conn_destroy) {
+         raop->callbacks.conn_destroy(raop->callbacks.cls);
+diff --git a/lib/raop_handlers.h b/lib/raop_handlers.h
+index 5aa3c73..293f25c 100644
+--- a/lib/raop_handlers.h
++++ b/lib/raop_handlers.h
+@@ -865,6 +865,11 @@ raop_handler_setup(raop_conn_t *conn,
+             http_response_init(response, "RTSP/1.0", 401, "Unauthorized");
+             return;
+         }
++        /* TV Mirror: remember who was let in, for its AirPlay video connections (raop.c) */
++        if (conn->remotelen == 4 || conn->remotelen == 16) {
++            memcpy(raop->admitted_remote, conn->remote, conn->remotelen);
++            raop->admitted_remotelen = conn->remotelen;
++        }
+ 
+         char* eiv = NULL;
+         uint64_t eiv_len = 0;	

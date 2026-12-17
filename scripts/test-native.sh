@@ -17,3 +17,5 @@ $CXX -std=c++17 -O1 -w $SAN -DTARGET_RT_LITTLE_ENDIAN=1 -I"$ALAC" \
   tests/native/alac_roundtrip.cpp app/src/main/cpp/alac_glue.cpp "$ALAC/ALACDecoder.cpp" "$ALAC/ALACEncoder.cpp" \
   "$OUT"/*.o -o "$OUT/alac_roundtrip"
 "$OUT/alac_roundtrip"
+$CC -O1 $SAN -Wall -Wextra -Werror tests/native/link_check_test.c app/src/main/cpp/link_check.c -o "$OUT/link_check_test"
+"$OUT/link_check_test"

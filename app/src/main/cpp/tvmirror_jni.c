@@ -89,6 +89,7 @@ static char host_label[64] = "TV-Mirror";
 #define ALAC_MAX_SAMPLES 4096   /* per channel per packet; AirPlay senders use 352 */
 void *tvm_alac_open(uint32_t frame_length, uint32_t sample_rate);
 int tvm_alac_decode(void *decoder, const uint8_t *in, uint32_t len, int16_t *out, uint32_t max_samples);
+bool tvm_video_link_allowed(const char *location, unsigned port);   /* link_check.c */
 void tvm_alac_close(void *decoder);
 static pthread_mutex_t alac_lock = PTHREAD_MUTEX_INITIALIZER;
 static void *alac;                       /* the decoder for the current music stream, or NULL */
@@ -514,21 +515,10 @@ static void export_dacp(void *cls, const char *a, const char *d) { (void) cls; r
 
 static void get_custom_profile(void *cls, const char **profile) { (void) cls; *profile = HLS_PROFILE; }
 
-/*
- * Which video links the TV may fetch: UxPlay's own playlist server on this TV (the YouTube app's videos), and
- * direct HTTPS videos (Safari's AirPlay button). Anything else, such as another port or a plain-HTTP address on
- * the home network, is refused: a sender must not use the TV to reach other services.
- */
-static bool video_link_allowed(const char *location) {
-    char local[40];
-    snprintf(local, sizeof(local), "http://localhost:%u/", (unsigned) raop_get_port(raop));
-    return !strncmp(location, local, strlen(local)) || !strncmp(location, "https://", 8);
-}
-
 static void on_video_play(void *cls, const char *location, const float start) {
     (void) cls;
-    if (!location || !video_link_allowed(location)) {
-        LOGW("video link refused: not this TV's playlist or an HTTPS address");
+    if (!location || !tvm_video_link_allowed(location, raop_get_port(raop))) {
+        LOGW("video link refused: not this TV's playlist or an HTTPS address by name");
         return;
     }
     LOGI("video link: play from %.1f s", start);

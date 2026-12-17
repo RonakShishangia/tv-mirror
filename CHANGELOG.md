@@ -27,7 +27,10 @@ First release with downloadable APKs.
 - The licence texts of TV Mirror and the projects built into it are now inside the APK (`assets/licenses/`).
 - Hardened against a misbehaving sender: music packets are bounds-checked (`patches/alac-partial-frame.patch`,
   tested with AddressSanitizer and fuzzing), oversized cover art is shrunk or ignored, and the TV only follows
-  video links to its own playlist server or to HTTPS addresses.
+  video links to its own playlist server or to HTTPS addresses by name.
+- Video links need the code too: UxPlay accepted a video connection from any device on the network, even when
+  the TV asks new devices for a code, and it stopped mirroring in progress. Now only the device the TV let in
+  can send one (`patches/uxplay-video-admit.patch`).
 
 ## 0.1 (2026-12-17)
 

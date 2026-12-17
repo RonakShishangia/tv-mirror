@@ -56,5 +56,5 @@ target_compile_options(alac PRIVATE -Wno-everything)
 set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -fno-exceptions -fno-rtti")
 
 # The JNI bridge
-add_library(tvmirror SHARED tvmirror_jni.c alac_glue.cpp)
+add_library(tvmirror SHARED tvmirror_jni.c link_check.c alac_glue.cpp)
 target_link_libraries(tvmirror airplay alac log)
