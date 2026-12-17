@@ -6,6 +6,9 @@
   then 2, 4 and so on, up to an hour. The TV says so once, with an **Allow new devices now** button. Devices already
   allowed in (iPhone, iPad or Mac) still connect as usual. This stops a script on the network from guessing codes.
 - A newer code replaces the previous one in the pop-up message, instead of queueing behind it.
+- Fixed: a device that had paired with the TV before (for example after **Forget allowed devices**) couldn't pair
+  again. It first sends a wrong guess by itself, and that used up the code before the person could type it. Each
+  code now takes up to 3 tries (`patches/uxplay-pin-tries.patch`).
 
 ## 0.1 (2026-12-17)
 

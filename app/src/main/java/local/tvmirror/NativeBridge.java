@@ -23,7 +23,7 @@ final class NativeBridge {
     /** Drop the current sender (its mirroring ends) and keep listening. */
     static native void nativeDisconnect();
 
-    /** Someone opened TV Mirror on the TV: new devices may ask for pairing codes again (see onPairingPaused). */
+    /** "Allow new devices now" was pressed on the TV: new devices may ask for codes again (see onPairingPaused). */
     static native void nativeAllowPairing();
 
     private static volatile MirrorEngine engine;

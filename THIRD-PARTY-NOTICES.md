@@ -6,7 +6,7 @@ versions listed here into `third_party/`.
 
 | Project | Version | Licence | Used for |
 |---|---|---|---|
-| [UxPlay](https://github.com/FDH2/UxPlay) `lib/` | commit `90adc43` (2026-12-15) | GPL-3.0 | The screen-mirroring protocol, pairing and encryption |
+| [UxPlay](https://github.com/FDH2/UxPlay) `lib/` | commit `90adc43` (2026-12-15), modified by `patches/uxplay-*.patch` | GPL-3.0 | The screen-mirroring protocol, pairing and encryption |
 | ↳ playfair (in UxPlay) | same | GPL-3.0 | The FairPlay handshake used by mirroring |
 | ↳ RPiPlay / shairplay code (in UxPlay) | same | LGPL-2.1-or-later | The original receiver code UxPlay grew from |
 | ↳ mdnsd, fairplay_v2 (in UxPlay) | same | LGPL-2.1-or-later | Announcing the TV on the network, FairPlay |

@@ -106,11 +106,11 @@ static void remember_key_locked(const char *pk) {
 }
 
 /* ---- limit on pairing codes nobody typed ------------------------------------------------------------------
- * Each pairing attempt gets a new random code and one guess at it (1 in 10,000), but a script on the home network
- * could keep asking for codes until a guess lands. So after FREE_CODES codes in a row with no device pairing, new
- * codes are refused for a while: 1 minute, doubling with each further code, up to an hour. A device pairing, or
- * someone opening TV Mirror on the TV, clears the count. Devices already allowed in never need a code, so they
- * connect as usual. */
+ * Each pairing attempt gets a new random code and up to 3 guesses at it (patches/uxplay-pin-tries.patch), but a
+ * script on the home network could keep asking for codes until a guess lands. So after FREE_CODES codes in a row
+ * with no device pairing, new codes are refused for a while: 1 minute, doubling with each further code, up to an
+ * hour. A device pairing, or the "Allow new devices now" button on the TV, clears the count. Devices already
+ * allowed in never need a code, so they connect as usual. */
 #define FREE_CODES 5
 #define FIRST_PAUSE_S 60
 #define LONGEST_PAUSE_S 3600
@@ -637,7 +637,7 @@ Java_local_tvmirror_NativeBridge_nativeStop(JNIEnv *env, jclass clazz) {
     LOGI("AirPlay receiver stopped");
 }
 
-/* Someone opened TV Mirror on the TV: lift a pause on pairing codes (see pairing_pause_left). */
+/* "Allow new devices now", pressed on the TV: lift a pause on pairing codes (see pairing_pause_left). */
 JNIEXPORT void JNICALL
 Java_local_tvmirror_NativeBridge_nativeAllowPairing(JNIEnv *env, jclass clazz) {
     (void) env; (void) clazz;

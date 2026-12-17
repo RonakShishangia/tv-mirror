@@ -57,7 +57,8 @@ scripts/build-openssl.sh       # once: libcrypto for 32-bit and 64-bit ARM
 ./gradlew bundleRelease        # App Bundle, for Google Play
 ```
 
-`fetch-sources.sh` checks OpenSSL's download against its published SHA-256 and pins UxPlay to one commit.
+`fetch-sources.sh` checks OpenSSL's download against its published SHA-256, pins UxPlay to one commit and
+applies TV Mirror's changes to it from `patches/`.
 
 **Signing.** Release builds use your key from `keystore.properties` (next to `settings.gradle`; never commit
 it):
@@ -137,7 +138,10 @@ public keys and names of the devices you allowed in. Uninstalling the app delete
   new device asked to pair, to check the code screen and the "open by itself" behaviour on an emulator:
   `adb shell am broadcast -a local.tvmirror.debug.SHOW_CODE -n local.tvmirror/.DebugReceiver --es code 4827`.
 - **Updating UxPlay** (for example after an iOS update breaks mirroring): change the pinned commit in
-  `scripts/fetch-sources.sh`, delete `third_party/uxplay`, and run the script again.
+  `scripts/fetch-sources.sh`, delete `third_party/uxplay`, and run the script again. It applies
+  `patches/uxplay-*.patch`; if one no longer applies, update it from `git -C third_party/uxplay diff`.
+- **UxPlay changes** (`patches/`): `uxplay-pin-tries.patch` lets a pairing code take up to 3 tries instead of 1. A
+  device that paired with the TV before sends a wrong guess by itself first, which otherwise used up the code.
 - **The website** is in `docs/` and is served by GitHub Pages.
 
 ## Licence

@@ -2,7 +2,7 @@
 # Download the pinned third-party sources TV Mirror is built from, into third_party/.
 # Usage: scripts/fetch-sources.sh        (run from the airplay-receiver folder; safe to re-run)
 #
-# UxPlay   - the AirPlay protocol library (lib/), GPL-3.0, pinned to one commit.
+# UxPlay   - the AirPlay protocol library (lib/), GPL-3.0, pinned to one commit, with patches/uxplay-*.patch applied.
 # OpenSSL  - crypto used by UxPlay's lib (only libcrypto is built), Apache-2.0, checked against its .sha256.
 # libplist - Apple property-list parsing used by UxPlay's lib, LGPL-2.1.
 set -eu
@@ -21,6 +21,13 @@ if [ ! -d uxplay/.git ]; then
 fi
 git -C uxplay fetch -q --depth 1 origin "$UXPLAY_COMMIT"
 git -C uxplay checkout -q --detach "$UXPLAY_COMMIT"
+# Back to the pinned files (this drops local edits in third_party/uxplay), then apply TV Mirror's changes to UxPlay.
+git -C uxplay checkout -q -- .
+for p in ../patches/uxplay-*.patch; do
+  [ -e "$p" ] || continue
+  git -C uxplay apply "$PWD/$p"
+  echo "applied $(basename "$p")"
+done
 echo "uxplay at $(git -C uxplay rev-parse --short HEAD)"
 
 if [ ! -d "openssl-$OPENSSL_VERSION" ]; then

@@ -1,0 +1,59 @@
+TV Mirror's change to UxPlay (GPL-3.0), 2026-12-17: a random pairing code takes up to 3 tries instead of 1.
+A device that paired with the receiver before sends a wrong guess by itself first, which used up the code
+before the person could type it. A right guess still retires the code. Applied by scripts/fetch-sources.sh.
+
+diff --git a/lib/raop.c b/lib/raop.c
+index 04360a0..0ce9409 100644
+--- a/lib/raop.c
++++ b/lib/raop.c
+@@ -76,6 +76,7 @@ struct raop_s {
+ 
+      /* for temporary storage of pin during pair-pin start */
+     unsigned short pin;
++    unsigned short pin_tries;   /* guesses made at the current random pin (see RAOP_PIN_TRIES) */
+     bool use_pin;
+   
+      /* public key as string */
+diff --git a/lib/raop_handlers.h b/lib/raop_handlers.h
+index c9a8d5e..506830e 100644
+--- a/lib/raop_handlers.h
++++ b/lib/raop_handlers.h
+@@ -248,6 +248,11 @@ raop_handler_info(raop_conn_t *conn,
+     http_response_add_header(response, "Content-Type", "application/x-apple-binary-plist");
+ }
+ 
++/* A random pin takes this many pair-setup-pin attempts before it is withdrawn. A client that paired with this
++ * receiver before may first try a pin it remembers, without asking the user; with one attempt per pin, that used
++ * up the pin the user was about to type. */
++#define RAOP_PIN_TRIES 3
++
+ static void
+ raop_handler_pairpinstart(raop_conn_t *conn,
+                           http_request_t *request, http_response_t *response,
+@@ -263,6 +268,7 @@ raop_handler_pairpinstart(raop_conn_t *conn,
+             logger_log(raop->logger, LOGGER_ERR, "Failed to generate random pin");
+         } else {
+             raop->pin = (unsigned short) pin_4 % 10000;
++            raop->pin_tries = 0;
+         }
+     }
+     char pin[6] = { '\0' };
+@@ -335,7 +341,7 @@ raop_handler_pairsetup_pin(raop_conn_t *conn,
+         plist_get_string_val(req_user_node, &user);
+         logger_log(raop->logger, LOGGER_INFO, "pair-setup-pin:  device_id = %s", user);
+         snprintf(pin, 6, "%04u", raop->pin % 10000);
+-        if (raop->pin < 10000) {
++        if (raop->pin < 10000 && ++raop->pin_tries >= RAOP_PIN_TRIES) {
+             raop->pin = 0;
+         }
+         int ret = srp_new_user(conn->session, raop->pairing, (const char *) user,
+@@ -384,6 +390,9 @@ raop_handler_pairsetup_pin(raop_conn_t *conn,
+             logger_log(raop->logger, LOGGER_ERR, "Client Authentication Failure (client proof not validated)");
+             goto authentication_failed;
+         }
++        if (raop->pin < 10000) {
++            raop->pin = 0;   /* the right pin was given: it can't be used again */
++        }
+         if (logger_debug) {
+             char *str = utils_data_to_string((const unsigned char *) proof, sizeof(proof), SRP_PROOF_SIZE);
+             logger_log(raop->logger, LOGGER_DEBUG, "server SRP6a proof <M1> :\n%s", str);
